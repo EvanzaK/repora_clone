@@ -1,0 +1,100 @@
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/space-grotesk/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f4f7fb;
+    color: #0f2747;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.text-scale-kecil {
+    font-size: 14.5px;
+  }
+  html.text-scale-normal {
+    font-size: 16px;
+  }
+  html.text-scale-besar {
+    font-size: 17.5px;
+  }
+
+  /* R-39: Consistent pointer affordances across all interactive elements */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='switch'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  /* R-03: Prevent native date/select inputs from overflowing narrow grids on iOS Safari and Chrome */
+  input[type='date'],
+  select {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* R-32: High-contrast visible keyboard focus indicator */
+  :focus-visible {
+    outline: 2px solid #1d5cc4;
+    outline-offset: 2px;
+  }
+}
+
+/* R-39: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.font-num {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Identity motif (R-01): Restrained navy ledger surface, zero decorative radial orbs */
+.navy-ledger {
+  background: linear-gradient(155deg, #0f2747 0%, #1b437a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
