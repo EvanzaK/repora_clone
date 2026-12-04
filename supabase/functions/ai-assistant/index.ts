@@ -19,10 +19,10 @@ const MAX_WALLETS = 50
 const MAX_CATEGORIES = 100
 
 function buildCorsHeaders(req: Request): { headers: Record<string, string>; originAllowed: boolean } {
-  const origin = req.headers.get('Origin') || ''
+  const origin = (req.headers.get('Origin') || '').trim().replace(/\/+$/, '')
   const allowedEnv = (Deno.env.get('ALLOWED_ORIGINS') || '')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean)
 
   let allowOrigin = '*'

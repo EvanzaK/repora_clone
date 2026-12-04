@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cashly-shell-v2'
+const CACHE_NAME = 'cashly-shell-v3'
 const CORE_ASSETS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {

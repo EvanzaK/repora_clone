@@ -282,7 +282,7 @@ export const AIAssistantPage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-12rem)]">
+    <div className="flex flex-col ai-chat-shell">
       {/* Header Banner */}
       <div className="bg-white rounded-2xl p-3.5 border border-cashly-border mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">

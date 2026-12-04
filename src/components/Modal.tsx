@@ -30,7 +30,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-modal border border-cashly-border p-5 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-modal border border-cashly-border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 mb-4">

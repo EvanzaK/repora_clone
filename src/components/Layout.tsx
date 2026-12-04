@@ -45,10 +45,10 @@ export const Layout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-cashly-bg flex flex-col items-center">
-      <div className="w-full max-w-md lg:max-w-3xl min-h-screen flex flex-col relative pb-28">
-        {/* Solid opaque top header (R-10: no glass on header; R-12: hairline border, no shadow) */}
-        <header className="sticky top-0 z-30 bg-cashly-bg border-b border-cashly-border px-4 py-2.5 flex items-center justify-between">
+    <div className="min-h-[100dvh] bg-cashly-bg flex flex-col items-center">
+      <div className="w-full max-w-md lg:max-w-3xl min-h-[100dvh] flex flex-col relative safe-pb-main">
+        {/* Solid opaque top header with iOS Dynamic Island safe-area padding */}
+        <header className="sticky top-0 z-30 bg-cashly-bg border-b border-cashly-border px-4 pb-2.5 safe-pt-header flex items-center justify-between">
           <NavLink
             to="/"
             className="flex items-center gap-2 min-h-[44px] pr-2 rounded-xl"
@@ -121,8 +121,8 @@ export const Layout: React.FC = () => {
               </p>
               <p className="text-cashly-muted leading-relaxed">
                 {mode === 'local'
-                  ? 'Angka awal adalah data contoh agar kamu bisa langsung menguji fitur. Isi file .env untuk menghubungkan Supabase dan Groq ZDR, atau bersihkan data contoh untuk mulai dari nol.'
-                  : 'Data tersimpan aman di PostgreSQL dengan Row Level Security dan AI Groq ZDR.'}
+                  ? 'Angka awal adalah data contoh agar kamu bisa langsung menguji fitur. Isi file .env untuk menghubungkan Supabase dan Cloudflare Workers AI, atau bersihkan data contoh untuk mulai dari nol.'
+                  : 'Data tersimpan aman di PostgreSQL dengan Row Level Security dan Cloudflare Workers AI (ZDR).'}
               </p>
               {mode === 'local' && (
                 <button
@@ -156,7 +156,7 @@ export const Layout: React.FC = () => {
         {/* FAB Quick Action Sheet (Escape closable, solid backdrop) */}
         {fabOpen && (
           <div
-            className="fixed inset-0 z-40 bg-primary-900/45 flex items-end justify-center pb-28 px-4"
+            className="fixed inset-0 z-40 bg-primary-900/45 flex items-end justify-center pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] px-4"
             onClick={() => setFabOpen(false)}
             role="presentation"
           >
@@ -227,12 +227,12 @@ export const Layout: React.FC = () => {
           </div>
         )}
 
-        {/* Floating Bottom Navigation (Sole glass/elevated dock per R-10 & R-12) */}
+        {/* Docked Bottom Navigation (anchored cleanly to bottom with iOS Home Indicator safe area) */}
         <nav
           aria-label="Navigasi utama"
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md safe-pb"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-cashly-border shadow-nav safe-pb-dock"
         >
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-nav border border-cashly-border px-2 py-1.5 grid grid-cols-5 items-center">
+          <div className="w-full max-w-md lg:max-w-3xl mx-auto px-2 pt-1.5 grid grid-cols-5 items-center">
             <NavLink
               to="/"
               end

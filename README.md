@@ -113,7 +113,7 @@ Cashly sudah dilengkapi [vercel.json](./vercel.json) (SPA rewrite dan HTTP secur
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
    - **Install Command:** `npm install`
-5. Buka bagian **Environment Variables**, lalu tambahkan 2 variabel berikut (centang untuk **Production**, **Preview**, dan **Development**):
+5. Buka bagian **Environment Variables**, lalu tambahkan 2 variabel berikut (pilih target **Production & Preview** atau **All Environments**):
    - `VITE_SUPABASE_URL` = `https://xxxx.supabase.co` *(Project URL dari Supabase)*
    - `VITE_SUPABASE_ANON_KEY` = `sb_publishable_xxxxxxxxxxxxxxxx` *(Publishable Key dari Supabase)*
 6. Klik tombol **Deploy** dan tunggu sekitar 1 sampai 2 menit hingga build selesai.
