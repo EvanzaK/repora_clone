@@ -80,64 +80,104 @@ export const AuthPage: React.FC = () => {
     }
   }
 
+  const inputClass =
+    'w-full h-[48px] pl-11 pr-4 rounded-[13px] border border-[#D8E1EE] bg-[#F5F7FB] text-[15px] text-[#1E293B] placeholder:text-[#94A0B4] focus:border-[#1B56C1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B56C1]/15 transition-colors'
+
   return (
-    <main className="min-h-screen bg-cashly-bg flex flex-col items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md space-y-5">
-        {/* Identity hero anchor */}
-        <section className="navy-ledger rounded-2xl p-6 text-white">
-          <div className="flex items-center gap-2.5 mb-4">
-            <span
-              className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-bold text-lg"
-              aria-hidden="true"
-            >
+    <main
+      className="relative min-h-[100dvh] overflow-hidden bg-[#F5F8FF] flex flex-col items-center justify-center px-5 py-10"
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 2.5rem)',
+      }}
+    >
+      {/* Soft calm curved backdrop matching brand reference */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1000 1000"
+        preserveAspectRatio="none"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full"
+      >
+        <defs>
+          <linearGradient id="cashlyAuthBg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#F7FAFF" />
+            <stop offset="55%" stopColor="#F4F8FF" />
+            <stop offset="100%" stopColor="#EDF3FF" />
+          </linearGradient>
+          <linearGradient id="cashlyWaveTop" x1="15%" y1="0%" x2="100%" y2="85%">
+            <stop offset="0%" stopColor="#E4EEFF" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#DCE8FF" stopOpacity="0.35" />
+          </linearGradient>
+          <linearGradient id="cashlyWaveBottom" x1="0%" y1="15%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#E1ECFF" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#EAF2FF" stopOpacity="0.25" />
+          </linearGradient>
+        </defs>
+        <rect width="1000" height="1000" fill="url(#cashlyAuthBg)" />
+        <path
+          d="M 280 0 C 370 190, 560 275, 760 225 C 885 195, 955 110, 1000 0 Z"
+          fill="url(#cashlyWaveTop)"
+        />
+        <path
+          d="M 0 705 C 145 735, 255 835, 325 1000 L 0 1000 Z"
+          fill="url(#cashlyWaveBottom)"
+        />
+      </svg>
+
+      <div className="relative z-10 w-full max-w-[408px] flex flex-col items-center">
+        {/* Brand lockup */}
+        <header className="flex items-center justify-center gap-3 mb-9">
+          <span
+            className="w-11 h-11 rounded-[14px] bg-[#1B56C1] flex items-center justify-center shrink-0"
+            aria-hidden="true"
+          >
+            <span className="text-[25px] font-bold leading-none text-white tracking-tight select-none">
               C
             </span>
-            <span className="text-2xl font-bold tracking-tight">
-              Cashly<span className="text-primary-300">.</span>
-            </span>
-          </div>
-          <h1 className="text-xl font-bold leading-snug mb-1.5">
-            {passwordRecovery
-              ? 'Buat password baru untuk akunmu.'
-              : 'Catat keuangan semudah kirim chat.'}
-          </h1>
-          <p className="text-xs text-primary-100 leading-relaxed">
-            {passwordRecovery
-              ? 'Masukkan password baru minimal 6 karakter untuk melanjutkan ke dashboard Cashly.'
-              : 'Ketik aktivitas belanjamu sehari-hari. Cashly merapikan draf catatan, saldo dompet, dan batas budget harianmu setelah kamu mengonfirmasinya.'}
-          </p>
-        </section>
+          </span>
+          <span className="text-[31px] leading-none font-bold tracking-[-0.025em] text-[#1B56C1]">
+            Cashly.
+          </span>
+        </header>
 
-        {/* Flat grounded auth card */}
-        <section className="bg-white rounded-2xl p-6 border border-cashly-border">
+        {/* Auth card */}
+        <section className="w-full bg-white rounded-[24px] p-6 sm:p-7 border border-[#E8EFF9] shadow-[0_14px_38px_-12px_rgba(27,86,193,0.10)]">
           {!passwordRecovery && tab !== 'forgot' && (
-            <div className="grid grid-cols-2 gap-1.5 bg-cashly-bg p-1 rounded-xl border border-cashly-border mb-5">
+            <div
+              role="tablist"
+              aria-label="Mode autentikasi"
+              className="grid grid-cols-2 rounded-[16px] bg-[#F4F7FC] border border-[#E5ECF7] p-0 mb-6 overflow-hidden"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={tab === 'login'}
                 onClick={() => {
                   setTab('login')
                   setError('')
                   setInfo('')
                 }}
-                className={`min-h-[44px] rounded-lg text-sm font-semibold transition-colors ${
+                className={`min-h-[46px] rounded-[15px] text-[15px] font-semibold transition-all ${
                   tab === 'login'
-                    ? 'bg-white text-primary-900 border border-cashly-border'
-                    : 'text-cashly-muted hover:text-primary-900'
+                    ? 'bg-[#1B56C1] text-white'
+                    : 'bg-transparent text-[#1B56C1] hover:text-[#14439B]'
                 }`}
               >
                 Masuk
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={tab === 'register'}
                 onClick={() => {
                   setTab('register')
                   setError('')
                   setInfo('')
                 }}
-                className={`min-h-[44px] rounded-lg text-sm font-semibold transition-colors ${
+                className={`min-h-[46px] rounded-[15px] text-[15px] font-semibold transition-all ${
                   tab === 'register'
-                    ? 'bg-white text-primary-900 border border-cashly-border'
-                    : 'text-cashly-muted hover:text-primary-900'
+                    ? 'bg-[#1B56C1] text-white'
+                    : 'bg-transparent text-[#1B56C1] hover:text-[#14439B]'
                 }`}
               >
                 Daftar Baru
@@ -145,28 +185,37 @@ export const AuthPage: React.FC = () => {
             </div>
           )}
 
+          {passwordRecovery && (
+            <div className="mb-5">
+              <h1 className="text-lg font-bold text-[#1E293B]">Buat Password Baru</h1>
+              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                Masukkan password baru minimal 6 karakter untuk melanjutkan ke dashboard Cashly.
+              </p>
+            </div>
+          )}
+
           {!passwordRecovery && tab === 'forgot' && (
-            <div className="mb-4">
-              <h2 className="text-base font-bold text-primary-900">Reset Password</h2>
-              <p className="text-xs text-cashly-muted mt-1">
+            <div className="mb-5">
+              <h1 className="text-lg font-bold text-[#1E293B]">Reset Password</h1>
+              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
                 Masukkan email terdaftar agar kami bisa mengirim tautan untuk mengatur password baru.
               </p>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             {passwordRecovery ? (
               <>
                 <div>
                   <label
                     htmlFor="auth-new-password"
-                    className="block text-xs font-semibold text-cashly-muted mb-1"
+                    className="block text-[15px] font-semibold text-[#1E293B] mb-2"
                   >
-                    Password baru
+                    Password Baru
                   </label>
                   <div className="relative">
                     <Lock
-                      className="w-4 h-4 text-cashly-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+                      className="w-[18px] h-[18px] stroke-[1.75] text-[#5B667A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -176,20 +225,20 @@ export const AuthPage: React.FC = () => {
                       placeholder="Minimal 6 karakter"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                      className={inputClass}
                     />
                   </div>
                 </div>
                 <div>
                   <label
                     htmlFor="auth-confirm-password"
-                    className="block text-xs font-semibold text-cashly-muted mb-1"
+                    className="block text-[15px] font-semibold text-[#1E293B] mb-2"
                   >
-                    Ulangi password baru
+                    Ulangi Password Baru
                   </label>
                   <div className="relative">
                     <Lock
-                      className="w-4 h-4 text-cashly-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+                      className="w-[18px] h-[18px] stroke-[1.75] text-[#5B667A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -199,7 +248,7 @@ export const AuthPage: React.FC = () => {
                       placeholder="Ketik ulang password baru"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                      className={inputClass}
                     />
                   </div>
                 </div>
@@ -210,13 +259,13 @@ export const AuthPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="auth-nama"
-                      className="block text-xs font-semibold text-cashly-muted mb-1"
+                      className="block text-[15px] font-semibold text-[#1E293B] mb-2"
                     >
-                      Nama panggilan
+                      Nama Panggilan
                     </label>
                     <div className="relative">
                       <UserIcon
-                        className="w-4 h-4 text-cashly-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+                        className="w-[18px] h-[18px] stroke-[1.75] text-[#5B667A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -226,7 +275,7 @@ export const AuthPage: React.FC = () => {
                         placeholder="Nama panggilanmu"
                         value={nama}
                         onChange={(e) => setNama(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                        className={inputClass}
                       />
                     </div>
                   </div>
@@ -235,13 +284,13 @@ export const AuthPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="auth-email"
-                    className="block text-xs font-semibold text-cashly-muted mb-1"
+                    className="block text-[15px] font-semibold text-[#1E293B] mb-2"
                   >
                     Email
                   </label>
                   <div className="relative">
                     <Mail
-                      className="w-4 h-4 text-cashly-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+                      className="w-[18px] h-[18px] stroke-[1.75] text-[#5B667A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -251,17 +300,17 @@ export const AuthPage: React.FC = () => {
                       placeholder="email@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
                 {tab !== 'forgot' && (
                   <div>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center justify-between mb-2">
                       <label
                         htmlFor="auth-password"
-                        className="block text-xs font-semibold text-cashly-muted"
+                        className="block text-[15px] font-semibold text-[#1E293B]"
                       >
                         Password
                       </label>
@@ -273,7 +322,7 @@ export const AuthPage: React.FC = () => {
                             setError('')
                             setInfo('')
                           }}
-                          className="text-xs font-semibold text-primary-500 hover:underline py-1"
+                          className="text-[13.5px] font-semibold text-[#1B56C1] hover:text-[#13429A] hover:underline"
                         >
                           Lupa password?
                         </button>
@@ -281,7 +330,7 @@ export const AuthPage: React.FC = () => {
                     </div>
                     <div className="relative">
                       <Lock
-                        className="w-4 h-4 text-cashly-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+                        className="w-[18px] h-[18px] stroke-[1.75] text-[#5B667A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -291,7 +340,7 @@ export const AuthPage: React.FC = () => {
                         placeholder="Minimal 6 karakter"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                        className={inputClass}
                       />
                     </div>
                   </div>
@@ -302,7 +351,7 @@ export const AuthPage: React.FC = () => {
             {error && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-cashly-expense font-semibold"
+                className="p-3 rounded-[13px] bg-red-50 border border-red-200 text-xs text-cashly-expense font-semibold"
               >
                 {error}
               </div>
@@ -310,27 +359,29 @@ export const AuthPage: React.FC = () => {
             {info && (
               <div
                 role="status"
-                className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-cashly-income font-semibold"
+                className="p-3 rounded-[13px] bg-emerald-50 border border-emerald-200 text-xs text-cashly-income font-semibold"
               >
                 {info}
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 active:bg-primary-700 text-white font-semibold text-sm transition-colors disabled:opacity-50"
-            >
-              {submitting
-                ? 'Memproses...'
-                : passwordRecovery
-                  ? 'Simpan Password Baru'
-                  : tab === 'login'
-                    ? 'Masuk ke Cashly.'
-                    : tab === 'register'
-                      ? 'Buat Akun Baru'
-                      : 'Kirim Link Reset Password'}
-            </button>
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full h-[50px] rounded-[14px] bg-[#1B56C1] hover:bg-[#1546A0] active:bg-[#123D8C] text-white font-semibold text-[15.5px] tracking-[-0.01em] transition-colors disabled:opacity-50"
+              >
+                {submitting
+                  ? 'Memproses...'
+                  : passwordRecovery
+                    ? 'Simpan Password Baru'
+                    : tab === 'login'
+                      ? 'Masuk ke Cashly.'
+                      : tab === 'register'
+                        ? 'Daftar ke Cashly.'
+                        : 'Kirim Link Reset Password'}
+              </button>
+            </div>
 
             {!passwordRecovery && tab === 'forgot' && (
               <button
@@ -340,7 +391,7 @@ export const AuthPage: React.FC = () => {
                   setError('')
                   setInfo('')
                 }}
-                className="w-full min-h-[44px] rounded-xl bg-cashly-bg border border-cashly-border text-xs font-semibold text-primary-900"
+                className="w-full h-[46px] rounded-[14px] bg-[#F3F6FC] hover:bg-[#E8EFFB] border border-[#E5ECF7] text-sm font-semibold text-[#1B56C1] transition-colors"
               >
                 Kembali ke Halaman Masuk
               </button>
@@ -348,15 +399,15 @@ export const AuthPage: React.FC = () => {
           </form>
 
           {mode === 'local' && !passwordRecovery && (
-            <div className="mt-5 pt-4 border-t border-cashly-border">
+            <div className="mt-5 pt-4 border-t border-[#E7EEF8]">
               <button
                 type="button"
                 onClick={() => signIn('kepin@cashly.app', 'preview')}
-                className="w-full min-h-[44px] rounded-xl bg-primary-50 hover:bg-primary-100 border border-primary-200 text-primary-700 font-semibold text-xs transition-colors"
+                className="w-full min-h-[44px] rounded-[13px] bg-[#F3F6FC] hover:bg-[#E8EFFB] border border-[#DCE6F5] text-[#1B56C1] font-semibold text-xs transition-colors"
               >
                 Buka Mode Lokal (dengan Data Contoh)
               </button>
-              <p className="text-[11px] text-cashly-muted text-center mt-2">
+              <p className="text-[11px] text-[#64748B] text-center mt-2">
                 Supabase belum terhubung. Kamu tetap bisa menguji seluruh alur secara lokal di browser.
               </p>
             </div>
