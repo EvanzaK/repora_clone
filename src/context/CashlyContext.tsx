@@ -8,6 +8,7 @@ import {
   DraftTransaction,
   Goal,
   RecurringRule,
+  ReportRangeOption,
   TextSizeOption,
   Transaction,
   UserProfile,
@@ -27,6 +28,19 @@ import { generateId } from '../lib/id'
 
 const STORAGE_KEY = 'cashly_local_state_v1'
 const AUTH_KEY = 'cashly_local_auth_v1'
+const REPORT_RANGE_KEY = 'cashly_report_range_v1'
+
+function loadReportRange(): ReportRangeOption {
+  try {
+    const saved = localStorage.getItem(REPORT_RANGE_KEY)
+    if (saved === 'mingguan' || saved === 'bulanan' || saved === 'tahunan') {
+      return saved
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return 'bulanan'
+}
 
 interface StoredState {
   profile: UserProfile
@@ -48,6 +62,8 @@ interface CashlyContextValue {
   isAuthenticated: boolean
   privacyMode: boolean
   togglePrivacyMode: () => void
+  reportRange: ReportRangeOption
+  setReportRange: (range: ReportRangeOption) => void
   profile: UserProfile
   wallets: Wallet[]
   walletBalances: Record<string, number>
@@ -190,6 +206,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [privacyMode, setPrivacyMode] = useState(false)
+  const [reportRange, setReportRangeState] = useState<ReportRangeOption>(() => loadReportRange())
   const [state, setState] = useState<StoredState>(() => loadLocalState())
   const [aiSending, setAiSending] = useState(false)
   const aiDailyLimit = 50
@@ -1269,6 +1286,15 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }))
   }
 
+  const setReportRange = (range: ReportRangeOption) => {
+    setReportRangeState(range)
+    try {
+      localStorage.setItem(REPORT_RANGE_KEY, range)
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
   return (
     <CashlyContext.Provider
       value={{
@@ -1277,6 +1303,8 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isAuthenticated,
         privacyMode,
         togglePrivacyMode: () => setPrivacyMode((p) => !p),
+        reportRange,
+        setReportRange,
         profile: state.profile,
         wallets: state.wallets,
         walletBalances,

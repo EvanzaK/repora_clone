@@ -2,6 +2,7 @@ export type WalletType = 'bank' | 'ewallet' | 'tunai' | 'kartu_kredit'
 export type TransactionType = 'masuk' | 'keluar' | 'transfer'
 export type CategoryGroup = 'kebutuhan' | 'keinginan' | 'tabungan' | 'pemasukan'
 export type TextSizeOption = 'kecil' | 'normal' | 'besar'
+export type ReportRangeOption = 'mingguan' | 'bulanan' | 'tahunan'
 
 export interface UserProfile {
   id: string
