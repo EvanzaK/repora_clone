@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react'
 import {
-  Database,
   Download,
   Lock,
   LogOut,
@@ -63,22 +62,16 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* Grounded Account Summary */}
-      <section className="bg-primary-900 rounded-2xl p-5 text-white flex items-center gap-3.5">
+      <section className="navy-ledger rounded-2xl px-5 py-4 text-white flex items-center gap-4">
         <div
-          className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center font-bold text-base shrink-0"
+          className="w-12 h-12 rounded-xl bg-white/15 border border-white/10 flex items-center justify-center font-bold text-base tracking-wide shrink-0"
           aria-hidden="true"
         >
           {initials}
         </div>
-        <div className="min-w-0">
-          <div className="font-bold text-lg truncate">{profile.nama}</div>
-          <div className="text-xs text-primary-100 truncate">{profile.email}</div>
-          <div className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/15">
-            <Database className="w-3 h-3" aria-hidden="true" />
-            <span>
-              {mode === 'supabase' ? 'Terhubung ke Supabase Cloud' : 'Mode Lokal (Browser Preview)'}
-            </span>
-          </div>
+        <div className="min-w-0 flex-1">
+          <div className="font-bold text-lg leading-tight truncate">{profile.nama}</div>
+          <div className="text-xs text-primary-100/90 mt-1 truncate">{profile.email}</div>
         </div>
       </section>
 

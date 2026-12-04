@@ -117,12 +117,12 @@ export const Layout: React.FC = () => {
           <div className="mx-4 mt-3 p-3.5 rounded-xl bg-white border border-cashly-border text-xs text-primary-900 flex items-start justify-between gap-3">
             <div className="space-y-1.5">
               <p className="font-bold">
-                {mode === 'local' ? 'Mode Lokal dengan Data Contoh' : 'Terhubung ke Supabase Cloud'}
+                {mode === 'local' ? 'Mode Lokal dengan Data Contoh' : 'Sinkronisasi Akun Aktif'}
               </p>
               <p className="text-cashly-muted leading-relaxed">
                 {mode === 'local'
-                  ? 'Angka awal adalah data contoh agar kamu bisa langsung menguji fitur. Isi file .env untuk menghubungkan Supabase dan Cloudflare Workers AI, atau bersihkan data contoh untuk mulai dari nol.'
-                  : 'Data tersimpan aman di PostgreSQL dengan Row Level Security dan Cloudflare Workers AI (ZDR).'}
+                  ? 'Angka awal adalah data contoh agar kamu bisa langsung menguji fitur, atau bersihkan data contoh untuk mulai dari nol.'
+                  : 'Catatan keuanganmu tersimpan aman di akun pribadi dengan enkripsi dan privasi penuh.'}
               </p>
               {mode === 'local' && (
                 <button

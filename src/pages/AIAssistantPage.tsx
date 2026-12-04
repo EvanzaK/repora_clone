@@ -5,7 +5,6 @@ import {
   MessageSquareText,
   PenLine,
   Send,
-  ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react'
@@ -262,7 +261,7 @@ function renderFormattedText(text: string) {
 }
 
 export const AIAssistantPage: React.FC = () => {
-  const { aiMessages, aiSending, aiDailyUsed, aiDailyLimit, mode, sendAIMessage, clearAIChat } =
+  const { aiMessages, aiSending, aiDailyUsed, aiDailyLimit, sendAIMessage, clearAIChat } =
     useCashly()
   const [input, setInput] = useState('')
   const [manualFallbackNote, setManualFallbackNote] = useState('')
@@ -284,28 +283,24 @@ export const AIAssistantPage: React.FC = () => {
   return (
     <div className="flex flex-col ai-chat-shell">
       {/* Header Banner */}
-      <div className="bg-white rounded-2xl p-3.5 border border-cashly-border mb-3 flex items-center justify-between gap-2">
+      <div className="bg-white rounded-2xl px-4 py-3 border border-cashly-border mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-primary-900 text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-primary-900 text-white flex items-center justify-center shrink-0">
             <MessageSquareText className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-base font-bold text-primary-900">Cashly AI</h1>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary-50 border border-primary-200 text-primary-700 inline-flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" aria-hidden="true" />
-                {mode === 'supabase' ? 'Cloudflare AI (ZDR)' : 'Parser Lokal'}
-              </span>
-            </div>
-            <p className="text-xs text-cashly-muted">
-              Kuota hari ini: <b className="font-num text-primary-900">{aiDailyUsed}</b>/{aiDailyLimit} pesan
+            <h1 className="text-base font-bold text-primary-900 leading-tight truncate">
+              Cashly AI
+            </h1>
+            <p className="text-xs text-cashly-muted mt-0.5 leading-snug">
+              Kuota hari ini: <b className="font-num font-semibold text-primary-900">{aiDailyUsed}</b>/{aiDailyLimit} pesan
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={clearAIChat}
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-cashly-bg text-cashly-muted hover:text-cashly-expense flex items-center justify-center transition-colors shrink-0"
+          className="w-11 h-11 rounded-xl bg-cashly-bg border border-cashly-border/70 text-cashly-muted hover:text-cashly-expense hover:bg-rose-50 hover:border-rose-200 flex items-center justify-center transition-colors shrink-0"
           aria-label="Bersihkan riwayat chat"
         >
           <Trash2 className="w-4 h-4" aria-hidden="true" />
