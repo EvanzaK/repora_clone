@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Download, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronDown, Download, Plus, Search, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import {
   formatDateHeading,
@@ -94,6 +94,41 @@ export const TransactionsPage: React.FC = () => {
     setTypeFilter('semua')
   }
 
+  const timeFilterLabel =
+    timeFilter === 'bulan'
+      ? 'Bulan Ini'
+      : timeFilter === '7hari'
+        ? '7 Hari'
+        : timeFilter === 'hari'
+          ? 'Hari Ini'
+          : 'Semua Waktu'
+
+  const walletFilterLabel =
+    walletFilter === 'semua'
+      ? 'Semua Dompet'
+      : wallets.find((w) => w.id === walletFilter)?.nama || 'Dompet'
+
+  const catFilterLabel =
+    catFilter === 'semua'
+      ? 'Semua Kategori'
+      : categories.find((c) => c.id === catFilter)?.nama || 'Kategori'
+
+  const typeFilterLabel =
+    typeFilter === 'keluar'
+      ? 'Pengeluaran'
+      : typeFilter === 'masuk'
+        ? 'Pemasukan'
+        : typeFilter === 'transfer'
+          ? 'Transfer'
+          : 'Semua Tipe'
+
+  const chipClass = (active: boolean) =>
+    `relative inline-flex items-center shrink-0 h-[34px] rounded-lg border transition-colors ${
+      active
+        ? 'bg-primary-50 border-primary-300 text-primary-700'
+        : 'bg-white border-cashly-border text-primary-900 hover:bg-[#F8FAFD]'
+    }`
+
   return (
     <div className="space-y-4 pb-6">
       {/* Header */}
@@ -142,59 +177,105 @@ export const TransactionsPage: React.FC = () => {
         />
       </div>
 
-      {/* Filters (rounded-lg, not uniform pills) */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <select
-          aria-label="Filter waktu"
-          value={timeFilter}
-          onChange={(e) => setTimeFilter(e.target.value as any)}
-          className="shrink-0 min-h-[44px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-primary-900"
-        >
-          <option value="semua">Semua Waktu</option>
-          <option value="bulan">Bulan Ini</option>
-          <option value="7hari">7 Hari Terakhir</option>
-          <option value="hari">Hari Ini</option>
-        </select>
+      {/* Compact Filters (custom 12px visual chip over native select to prevent iOS Safari 16px bloat & zoom) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className={chipClass(timeFilter !== 'semua')}>
+          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap pointer-events-none select-none">
+            {timeFilterLabel}
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
+              timeFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
+            }`}
+            aria-hidden="true"
+          />
+          <select
+            aria-label="Filter waktu"
+            value={timeFilter}
+            onChange={(e) => setTimeFilter(e.target.value as 'semua' | 'bulan' | '7hari' | 'hari')}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          >
+            <option value="semua">Semua Waktu</option>
+            <option value="bulan">Bulan Ini</option>
+            <option value="7hari">7 Hari Terakhir</option>
+            <option value="hari">Hari Ini</option>
+          </select>
+        </div>
 
-        <select
-          aria-label="Filter dompet"
-          value={walletFilter}
-          onChange={(e) => setWalletFilter(e.target.value)}
-          className="shrink-0 min-h-[44px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-primary-900"
-        >
-          <option value="semua">Semua Dompet</option>
-          {wallets.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.nama}
-            </option>
-          ))}
-        </select>
+        <div className={chipClass(walletFilter !== 'semua')}>
+          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap max-w-[132px] truncate pointer-events-none select-none">
+            {walletFilterLabel}
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
+              walletFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
+            }`}
+            aria-hidden="true"
+          />
+          <select
+            aria-label="Filter dompet"
+            value={walletFilter}
+            onChange={(e) => setWalletFilter(e.target.value)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          >
+            <option value="semua">Semua Dompet</option>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.nama}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <select
-          aria-label="Filter kategori"
-          value={catFilter}
-          onChange={(e) => setCatFilter(e.target.value)}
-          className="shrink-0 min-h-[44px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-primary-900"
-        >
-          <option value="semua">Semua Kategori</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nama}
-            </option>
-          ))}
-        </select>
+        <div className={chipClass(catFilter !== 'semua')}>
+          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap max-w-[136px] truncate pointer-events-none select-none">
+            {catFilterLabel}
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
+              catFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
+            }`}
+            aria-hidden="true"
+          />
+          <select
+            aria-label="Filter kategori"
+            value={catFilter}
+            onChange={(e) => setCatFilter(e.target.value)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          >
+            <option value="semua">Semua Kategori</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nama}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <select
-          aria-label="Filter tipe transaksi"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as any)}
-          className="shrink-0 min-h-[44px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-primary-900"
-        >
-          <option value="semua">Semua Tipe</option>
-          <option value="keluar">Pengeluaran</option>
-          <option value="masuk">Pemasukan</option>
-          <option value="transfer">Transfer</option>
-        </select>
+        <div className={chipClass(typeFilter !== 'semua')}>
+          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap pointer-events-none select-none">
+            {typeFilterLabel}
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
+              typeFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
+            }`}
+            aria-hidden="true"
+          />
+          <select
+            aria-label="Filter tipe transaksi"
+            value={typeFilter}
+            onChange={(e) =>
+              setTypeFilter(e.target.value as 'semua' | 'keluar' | 'masuk' | 'transfer')
+            }
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          >
+            <option value="semua">Semua Tipe</option>
+            <option value="keluar">Pengeluaran</option>
+            <option value="masuk">Pemasukan</option>
+            <option value="transfer">Transfer</option>
+          </select>
+        </div>
       </div>
 
       {/* Grouped Ledger */}
