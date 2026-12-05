@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CashlyProvider, useCashly } from './context/CashlyContext'
 import { Layout } from './components/Layout'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { PinLockScreen } from './components/PinLockScreen'
 import { AuthPage } from './pages/AuthPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { WalletsPage } from './pages/WalletsPage'
@@ -17,7 +18,7 @@ import { AutomationPage } from './pages/AutomationPage'
 import { ProfilePage } from './pages/ProfilePage'
 
 const AppRoutes: React.FC = () => {
-  const { loading, isAuthenticated, passwordRecovery } = useCashly()
+  const { loading, isAuthenticated, passwordRecovery, appPinEnabled, pinUnlocked } = useCashly()
 
   if (loading) {
     return (
@@ -32,6 +33,10 @@ const AppRoutes: React.FC = () => {
 
   if (!isAuthenticated || passwordRecovery) {
     return <AuthPage />
+  }
+
+  if (appPinEnabled && !pinUnlocked) {
+    return <PinLockScreen />
   }
 
   return (

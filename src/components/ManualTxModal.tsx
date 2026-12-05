@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Calendar } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { TransactionType } from '../types'
 import { getTodayISO } from '../lib/format'
@@ -166,7 +167,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
             }
             value={judul}
             onChange={(e) => setJudul(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+            className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
           />
         </div>
 
@@ -179,7 +180,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
               id="manual-wallet"
               value={walletId}
               onChange={(e) => setWalletId(e.target.value)}
-              className="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+              className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
             >
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -198,7 +199,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
                 id="manual-target"
                 value={walletTujuanId}
                 onChange={(e) => setWalletTujuanId(e.target.value)}
-                className="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
               >
                 {wallets.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -216,7 +217,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
                 id="manual-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
               >
                 {filteredCats.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -237,13 +238,19 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
             <label htmlFor="manual-date" className="block text-xs font-semibold text-cashly-muted mb-1">
               Tanggal
             </label>
-            <input
-              id="manual-date"
-              type="date"
-              value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
-              className="block w-full min-w-0 max-w-full box-border min-h-[44px] px-3 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
-            />
+            <div className="relative w-full min-w-0 overflow-hidden rounded-xl">
+              <input
+                id="manual-date"
+                type="date"
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+                className="date-input-field pl-3.5 pr-10 rounded-xl border border-cashly-border bg-cashly-bg text-sm text-primary-900 focus:border-primary-500 focus:bg-white"
+              />
+              <Calendar
+                className="w-4 h-4 text-cashly-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
           </div>
           {tipe !== 'transfer' && goals.length > 0 && (
             <div className="min-w-0">
@@ -254,7 +261,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
                 id="manual-goal"
                 value={goalId}
                 onChange={(e) => setGoalId(e.target.value)}
-                className="block w-full min-w-0 max-w-full box-border min-h-[44px] px-3 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+                className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
               >
                 <option value="">Tidak ada</option>
                 {goals.map((g) => (
@@ -277,7 +284,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
             placeholder="Detail opsional"
             value={catatan}
             onChange={(e) => setCatatan(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
+            className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
           />
         </div>
 

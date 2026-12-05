@@ -18,7 +18,6 @@ export const BudgetPage: React.FC = () => {
     categories,
     budgets,
     transactions,
-    privacyMode,
     upsertBudget,
     updateProfile,
     addCategory,
@@ -200,8 +199,8 @@ export const BudgetPage: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between text-xs font-medium text-cashly-muted pb-3 border-b border-cashly-border">
-              <span>Terpakai: {formatRupiah(totalSpent, privacyMode)}</span>
-              <span>Batas: {formatRupiah(totalLimit, privacyMode)}</span>
+              <span>Terpakai: {formatRupiah(totalSpent)}</span>
+              <span>Batas: {formatRupiah(totalLimit)}</span>
             </div>
 
             {!isCollapsed && (
@@ -223,7 +222,7 @@ export const BudgetPage: React.FC = () => {
                             {cat.nama}
                           </span>
                           <span className="font-num text-sm font-bold text-primary-900 shrink-0">
-                            {formatRupiah(spent, privacyMode)}
+                            {formatRupiah(spent)}
                           </span>
                         </div>
                         <div className="h-1.5 rounded-full bg-cashly-bg overflow-hidden my-1.5">
@@ -275,7 +274,7 @@ export const BudgetPage: React.FC = () => {
                             >
                               Ubah batas
                             </button>
-                            <span className="font-num">dari {formatRupiah(limit, privacyMode)}</span>
+                            <span className="font-num">dari {formatRupiah(limit)}</span>
                           </div>
                         )}
                       </div>

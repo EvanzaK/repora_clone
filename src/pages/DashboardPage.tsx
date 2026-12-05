@@ -210,7 +210,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={togglePrivacyMode}
             className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl hover:bg-white/10 flex items-center justify-center text-primary-100 transition-colors"
-            aria-label={privacyMode ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+            aria-label={privacyMode ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
           >
             {privacyMode ? (
               <Lock className="w-4 h-4" aria-hidden="true" />
@@ -233,13 +233,13 @@ export const DashboardPage: React.FC = () => {
           <div>
             <div className="text-[11px] font-medium text-primary-100">Pemasukan hari ini</div>
             <div className="font-num text-base font-bold text-emerald-200 mt-0.5">
-              {formatRupiah(todayStats.masuk, privacyMode)}
+              {formatRupiah(todayStats.masuk)}
             </div>
           </div>
           <div>
             <div className="text-[11px] font-medium text-primary-100">Pengeluaran hari ini</div>
             <div className="font-num text-base font-bold text-rose-200 mt-0.5">
-              {formatRupiah(todayStats.keluar, privacyMode)}
+              {formatRupiah(todayStats.keluar)}
             </div>
           </div>
         </div>
@@ -402,7 +402,7 @@ export const DashboardPage: React.FC = () => {
                 key={cell.iso}
                 type="button"
                 onClick={() => setSelectedDay(isSelected ? null : cell.iso!)}
-                aria-label={`Tanggal ${cell.day}${hasActivity ? `, bersih ${formatRupiah(cell.net!, privacyMode)}` : ''}`}
+                aria-label={`Tanggal ${cell.day}${hasActivity ? `, bersih ${formatRupiah(cell.net!)}` : ''}`}
                 aria-pressed={isSelected}
                 className={`min-h-[46px] rounded-lg p-1.5 flex flex-col justify-between text-left transition-colors border ${
                   isSelected
@@ -425,7 +425,7 @@ export const DashboardPage: React.FC = () => {
                       isPos ? 'text-cashly-income' : 'text-cashly-expense'
                     }`}
                   >
-                    {formatCompactRupiah(cell.net!, privacyMode)}
+                    {formatCompactRupiah(cell.net!)}
                   </span>
                 )}
               </button>
@@ -467,7 +467,7 @@ export const DashboardPage: React.FC = () => {
                       }`}
                     >
                       {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
-                      {formatRupiah(tx.nominal, privacyMode)}
+                      {formatRupiah(tx.nominal)}
                     </span>
                   </div>
                 ))}
@@ -540,7 +540,7 @@ export const DashboardPage: React.FC = () => {
                       }`}
                     >
                       {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
-                      {formatRupiah(tx.nominal, privacyMode)}
+                      {formatRupiah(tx.nominal)}
                     </div>
                     <div className="text-[11px] text-cashly-muted">
                       {formatDateHeading(tx.tanggal)}

@@ -12,7 +12,6 @@ export const AutomationPage: React.FC = () => {
     wallets,
     categories,
     profile,
-    privacyMode,
     addRecurring,
     toggleRecurring,
     runRecurringNow,
@@ -184,7 +183,7 @@ export const AutomationPage: React.FC = () => {
                     }`}
                   >
                     {rule.tipe === 'masuk' ? '+' : '-'}
-                    {formatRupiah(rule.nominal, privacyMode)}
+                    {formatRupiah(rule.nominal)}
                   </span>
                 </div>
 

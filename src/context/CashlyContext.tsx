@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import {
+  AIAlias,
   AIMessage,
   AssetItem,
   BudgetItem,
@@ -7,6 +8,7 @@ import {
   DebtItem,
   DraftTransaction,
   Goal,
+  NotificationPrefs,
   RecurringRule,
   ReportRangeOption,
   TextSizeOption,
@@ -25,10 +27,26 @@ import {
   isDateInPeriod,
 } from '../lib/format'
 import { generateId } from '../lib/id'
+import {
+  getActivePushSubscription,
+  isWebPushSupported,
+  subscribeDeviceToPush,
+  unsubscribeDeviceFromPush,
+} from '../lib/push'
 
 const STORAGE_KEY = 'cashly_local_state_v1'
 const AUTH_KEY = 'cashly_local_auth_v1'
 const REPORT_RANGE_KEY = 'cashly_report_range_v1'
+const AI_ALIASES_KEY = 'cashly_ai_aliases_v1'
+const NOTIF_PREFS_KEY = 'cashly_notif_prefs_v1'
+const PIN_HASH_KEY = 'cashly_pin_hash_v1'
+
+const DEFAULT_NOTIF_PREFS: NotificationPrefs = {
+  pengingatHarian: false,
+  jamPengingat: '20:00',
+  pengingatUtang: true,
+  pengingatAutomasi: true,
+}
 
 function loadReportRange(): ReportRangeOption {
   try {
@@ -40,6 +58,61 @@ function loadReportRange(): ReportRangeOption {
     // ignore storage read errors
   }
   return 'bulanan'
+}
+
+function loadLocalAliases(): AIAlias[] {
+  try {
+    const raw = localStorage.getItem(AI_ALIASES_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed as AIAlias[]
+    }
+  } catch {
+    // ignore
+  }
+  return []
+}
+
+function loadNotifPrefs(): NotificationPrefs {
+  try {
+    const raw = localStorage.getItem(NOTIF_PREFS_KEY)
+    if (raw) {
+      return { ...DEFAULT_NOTIF_PREFS, ...(JSON.parse(raw) as Partial<NotificationPrefs>) }
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_NOTIF_PREFS
+}
+
+function hasStoredPin(): boolean {
+  try {
+    return Boolean(localStorage.getItem(PIN_HASH_KEY))
+  } catch {
+    return false
+  }
+}
+
+async function computePinHash(pin: string): Promise<string> {
+  const salted = `cashly_pin_salt_v1::${pin}`
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const data = new TextEncoder().encode(salted)
+    const digest = await crypto.subtle.digest('SHA-256', data)
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+  }
+  // Fallback deterministik untuk origin HTTP LAN (non-HTTPS)
+  let h1 = 0xdeadbeef
+  let h2 = 0x41c6ce57
+  for (let i = 0; i < salted.length; i++) {
+    const ch = salted.charCodeAt(i)
+    h1 = Math.imul(h1 ^ ch, 2654435761)
+    h2 = Math.imul(h2 ^ ch, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return `fb_${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`
 }
 
 interface StoredState {
@@ -74,10 +147,17 @@ interface CashlyContextValue {
   debts: DebtItem[]
   recurringRules: RecurringRule[]
   transactions: Transaction[]
+  trashedTransactions: Transaction[]
   aiMessages: AIMessage[]
   aiSending: boolean
   aiDailyUsed: number
   aiDailyLimit: number
+  aiAliases: AIAlias[]
+  notificationPrefs: NotificationPrefs
+  pushSupported: boolean
+  pushSubscribed: boolean
+  appPinEnabled: boolean
+  pinUnlocked: boolean
 
   // Auth & Profile
   passwordRecovery: boolean
@@ -86,13 +166,26 @@ interface CashlyContextValue {
   resetPassword: (email: string) => Promise<{ error?: string }>
   updatePassword: (newPassword: string) => Promise<{ error?: string }>
   signOut: () => Promise<void>
+  signOutOtherDevices: () => Promise<void>
+  deleteAccount: (confirmText: string) => Promise<void>
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>
   setTextSize: (size: TextSizeOption) => Promise<void>
+  saveAIAliases: (aliases: AIAlias[]) => Promise<void>
+  saveNotificationPrefs: (prefs: NotificationPrefs) => Promise<void>
+  enableWebPush: () => Promise<void>
+  disableWebPush: () => Promise<void>
+  sendTestPush: () => Promise<{ sent: number; failed: number }>
+  enableAppPin: (pin: string) => Promise<void>
+  verifyAppPin: (pin: string) => Promise<boolean>
+  disableAppPin: () => void
 
   // Transactions
   addTransaction: (tx: Omit<Transaction, 'id' | 'created_at'>) => Promise<void>
   updateTransaction: (id: string, patch: Partial<Transaction>) => Promise<void>
   deleteTransaction: (id: string) => Promise<void>
+  restoreTransaction: (id: string) => Promise<void>
+  permanentlyDeleteTransaction: (id: string) => Promise<void>
+  emptyTrash: () => Promise<void>
 
   // Wallets
   addWallet: (wallet: Omit<Wallet, 'id'>) => Promise<void>
@@ -130,6 +223,10 @@ interface CashlyContextValue {
 
   // Utilities
   exportTransactionsCSV: () => void
+  importTransactionsCSV: (csvText: string) => Promise<{ imported: number; skipped: number }>
+  exportBackupJSON: () => void
+  restoreBackupJSON: (jsonText: string) => Promise<{ wallets: number; transactions: number }>
+  submitFeedback: (kategori: 'saran' | 'bug' | 'pertanyaan' | 'lainnya', pesan: string) => Promise<void>
   resetLocalData: () => void
   clearToEmptyLocal: () => void
 }
@@ -207,9 +304,19 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [privacyMode, setPrivacyMode] = useState(false)
   const [reportRange, setReportRangeState] = useState<ReportRangeOption>(() => loadReportRange())
+  const [aiAliases, setAiAliases] = useState<AIAlias[]>(() => loadLocalAliases())
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(() => loadNotifPrefs())
+  const pushSupported = isWebPushSupported()
+  const [pushSubscribed, setPushSubscribed] = useState(false)
+  const [appPinEnabled, setAppPinEnabled] = useState<boolean>(() => hasStoredPin())
+  const [pinUnlocked, setPinUnlocked] = useState<boolean>(() => !hasStoredPin())
   const [state, setState] = useState<StoredState>(() => loadLocalState())
   const [aiSending, setAiSending] = useState(false)
   const aiDailyLimit = 50
+
+  useEffect(() => {
+    getActivePushSubscription().then((sub) => setPushSubscribed(Boolean(sub)))
+  }, [isAuthenticated])
 
   // Sync text size class to <html>
   useEffect(() => {
@@ -321,6 +428,29 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       profileData = createdProf
     }
 
+    if (Array.isArray(profileData?.ai_aliases)) {
+      const remoteAliases = profileData.ai_aliases as AIAlias[]
+      setAiAliases(remoteAliases)
+      try {
+        localStorage.setItem(AI_ALIASES_KEY, JSON.stringify(remoteAliases))
+      } catch {
+        // ignore
+      }
+    }
+
+    if (profileData?.notif_prefs && typeof profileData.notif_prefs === 'object') {
+      const mergedNotif = {
+        ...DEFAULT_NOTIF_PREFS,
+        ...(profileData.notif_prefs as Partial<NotificationPrefs>),
+      }
+      setNotificationPrefs(mergedNotif)
+      try {
+        localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(mergedNotif))
+      } catch {
+        // ignore
+      }
+    }
+
     setState((prev) => ({
       ...prev,
       profile: profileData
@@ -335,6 +465,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             persen_tabungan: profileData.persen_tabungan,
             ukuran_teks: profileData.ukuran_teks || 'normal',
             onboarding_selesai: profileData.onboarding_selesai,
+            ai_aliases: Array.isArray(profileData.ai_aliases) ? profileData.ai_aliases : [],
           }
         : {
             ...prev.profile,
@@ -378,13 +509,25 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }))
   }
 
-  // Real-time wallet balance calculation
+  const activeTransactions = useMemo(
+    () => state.transactions.filter((t) => !t.deleted_at),
+    [state.transactions]
+  )
+
+  const trashedTransactions = useMemo(() => {
+    const cutoff = Date.now() - 30 * 86_400_000
+    return state.transactions.filter(
+      (t) => Boolean(t.deleted_at) && new Date(t.deleted_at!).getTime() >= cutoff
+    )
+  }, [state.transactions])
+
+  // Real-time wallet balance calculation (active transactions only)
   const walletBalances = useMemo(() => {
     const map: Record<string, number> = {}
     for (const w of state.wallets) {
       map[w.id] = Number(w.saldo_awal) || 0
     }
-    for (const tx of state.transactions) {
+    for (const tx of activeTransactions) {
       if (tx.tipe === 'masuk') {
         if (map[tx.wallet_id] !== undefined) map[tx.wallet_id] += tx.nominal
       } else if (tx.tipe === 'keluar') {
@@ -397,7 +540,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
     return map
-  }, [state.wallets, state.transactions])
+  }, [state.wallets, activeTransactions])
 
   const aiDailyUsed =
     state.aiDailyCount.date === getTodayISO() ? state.aiDailyCount.count : 0
@@ -575,16 +718,77 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const deleteTransaction = async (id: string) => {
+    const nowISO = new Date().toISOString()
     if (mode === 'supabase' && supabase) {
-      const { error } = await supabase.from('transactions').delete().eq('id', id)
-      if (error) {
-        console.error('Gagal menghapus transaksi:', error)
-        throw new Error(error.message)
+      // Soft-delete ke Tempat Sampah 30 hari jika migrasi 004 aktif; fallback ke hapus permanen jika kolom belum ada
+      const { error: softErr } = await supabase
+        .from('transactions')
+        .update({ deleted_at: nowISO })
+        .eq('id', id)
+
+      if (softErr) {
+        const missingCol =
+          softErr.code === '42703' ||
+          softErr.code === 'PGRST204' ||
+          softErr.message.toLowerCase().includes('deleted_at')
+        if (missingCol) {
+          const { error: hardErr } = await supabase.from('transactions').delete().eq('id', id)
+          if (hardErr) {
+            console.error('Gagal menghapus transaksi:', hardErr)
+            throw new Error(hardErr.message)
+          }
+          setState((prev) => ({
+            ...prev,
+            transactions: prev.transactions.filter((t) => t.id !== id),
+          }))
+          return
+        }
+        console.error('Gagal menghapus transaksi:', softErr)
+        throw new Error(softErr.message)
       }
     }
     setState((prev) => ({
       ...prev,
+      transactions: prev.transactions.map((t) => (t.id === id ? { ...t, deleted_at: nowISO } : t)),
+    }))
+  }
+
+  const restoreTransaction = async (id: string) => {
+    if (mode === 'supabase' && supabase) {
+      const { error } = await supabase
+        .from('transactions')
+        .update({ deleted_at: null })
+        .eq('id', id)
+      if (error) throw new Error(error.message)
+    }
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((t) => (t.id === id ? { ...t, deleted_at: null } : t)),
+    }))
+  }
+
+  const permanentlyDeleteTransaction = async (id: string) => {
+    if (mode === 'supabase' && supabase) {
+      const { error } = await supabase.from('transactions').delete().eq('id', id)
+      if (error) throw new Error(error.message)
+    }
+    setState((prev) => ({
+      ...prev,
       transactions: prev.transactions.filter((t) => t.id !== id),
+    }))
+  }
+
+  const emptyTrash = async () => {
+    const trashIds = trashedTransactions.map((t) => t.id)
+    if (trashIds.length === 0) return
+    if (mode === 'supabase' && supabase) {
+      const { error } = await supabase.from('transactions').delete().in('id', trashIds)
+      if (error) throw new Error(error.message)
+    }
+    const idSet = new Set(trashIds)
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.filter((t) => !idSet.has(t.id)),
     }))
   }
 
@@ -992,6 +1196,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             categories: state.categories.map((c) => `${c.nama} (${c.tipe})`),
             defaultWallet: defaultWallet?.nama || 'Tunai',
             summaryContext: `Total masuk bulan ini: Rp${totalIn}, Total keluar bulan ini: Rp${totalOut}`,
+            aliases: aiAliases.map((a) => `${a.singkatan} = ${a.arti}`),
           },
         })
 
@@ -1244,7 +1449,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const header = ['Tanggal', 'Tipe', 'Judul', 'Kategori', 'Dompet', 'Nominal', 'Sumber', 'Catatan']
-    const rows = state.transactions.map((tx) => {
+    const rows = activeTransactions.map((tx) => {
       const cat = state.categories.find((c) => c.id === tx.category_id)?.nama || 'Transfer'
       const wal = state.wallets.find((w) => w.id === tx.wallet_id)?.nama || '-'
       return [
@@ -1295,6 +1500,415 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }
 
+  const saveAIAliases = async (aliases: AIAlias[]) => {
+    setAiAliases(aliases)
+    try {
+      localStorage.setItem(AI_ALIASES_KEY, JSON.stringify(aliases))
+    } catch {
+      // ignore
+    }
+    if (mode === 'supabase' && supabase) {
+      const uid = await getSupabaseUserId()
+      const { error } = await supabase
+        .from('profiles')
+        .update({ ai_aliases: aliases })
+        .eq('id', uid)
+      if (error) {
+        const missingCol =
+          error.code === '42703' ||
+          error.code === 'PGRST204' ||
+          error.message.toLowerCase().includes('ai_aliases')
+        if (!missingCol) throw new Error(error.message)
+      }
+    }
+  }
+
+  const saveNotificationPrefs = async (prefs: NotificationPrefs) => {
+    setNotificationPrefs(prefs)
+    try {
+      localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(prefs))
+    } catch {
+      // ignore
+    }
+    if (mode === 'supabase' && supabase) {
+      const uid = await getSupabaseUserId()
+      const { error } = await supabase
+        .from('profiles')
+        .update({ notif_prefs: prefs })
+        .eq('id', uid)
+      if (error) {
+        const missingCol =
+          error.code === '42703' ||
+          error.code === 'PGRST204' ||
+          error.message.toLowerCase().includes('notif_prefs')
+        if (!missingCol) throw new Error(error.message)
+      }
+    }
+  }
+
+  const enableWebPush = async () => {
+    const vapidPub = (import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim()
+    const sub = await subscribeDeviceToPush(vapidPub)
+    if (mode === 'supabase' && supabase) {
+      const uid = await getSupabaseUserId()
+      const { error } = await supabase.from('push_subscriptions').upsert(
+        {
+          user_id: uid,
+          endpoint: sub.endpoint,
+          p256dh: sub.p256dh,
+          auth: sub.auth,
+          device_label: sub.deviceLabel,
+        },
+        { onConflict: 'endpoint' }
+      )
+      if (error) {
+        if (error.code === '42P01' || error.message.toLowerCase().includes('push_subscriptions')) {
+          throw new Error(
+            'Tabel push_subscriptions belum dibuat. Jalankan migrasi 005_web_push_notifications.sql di Supabase terlebih dahulu.'
+          )
+        }
+        throw new Error(error.message)
+      }
+      await saveNotificationPrefs(notificationPrefs)
+    }
+    setPushSubscribed(true)
+  }
+
+  const disableWebPush = async () => {
+    const endpoint = await unsubscribeDeviceFromPush()
+    if (endpoint && mode === 'supabase' && supabase) {
+      await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
+    }
+    setPushSubscribed(false)
+  }
+
+  const sendTestPush = async (): Promise<{ sent: number; failed: number }> => {
+    if (mode !== 'supabase' || !supabase) {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification('Cashly.', {
+          body: 'Notifikasi uji lokal aktif.',
+          icon: '/icon-192.png',
+        })
+        return { sent: 1, failed: 0 }
+      }
+      throw new Error('Mode uji Web Push penuh memerlukan koneksi Supabase Cloud.')
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession()
+    const accessToken = sessionData.session?.access_token
+    if (!accessToken) {
+      throw new Error('Sesi login belum aktif. Masuk ulang lalu coba lagi.')
+    }
+
+    const { data, error } = await supabase.functions.invoke('send-push', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body: { mode: 'test' },
+    })
+
+    if (error || !data?.ok) {
+      let detail = error?.message || 'Gagal mengirim notifikasi uji.'
+      try {
+        const ctxRes = (error as any)?.context
+        if (ctxRes && typeof ctxRes.json === 'function') {
+          const errBody = await ctxRes.json()
+          if (errBody?.error) detail = errBody.error
+        }
+      } catch {
+        // ignore
+      }
+      throw new Error(detail)
+    }
+
+    return { sent: Number(data.sent) || 0, failed: Number(data.failed) || 0 }
+  }
+
+  const enableAppPin = async (pin: string) => {
+    const hash = await computePinHash(pin)
+    localStorage.setItem(PIN_HASH_KEY, hash)
+    setAppPinEnabled(true)
+    setPinUnlocked(true)
+  }
+
+  const verifyAppPin = async (pin: string) => {
+    const stored = localStorage.getItem(PIN_HASH_KEY)
+    if (!stored) {
+      setPinUnlocked(true)
+      return true
+    }
+    const hash = await computePinHash(pin)
+    const ok = hash === stored
+    if (ok) setPinUnlocked(true)
+    return ok
+  }
+
+  const disableAppPin = () => {
+    localStorage.removeItem(PIN_HASH_KEY)
+    setAppPinEnabled(false)
+    setPinUnlocked(true)
+  }
+
+  const signOutOtherDevices = async () => {
+    if (mode === 'supabase' && supabase) {
+      const { error } = await supabase.auth.signOut({ scope: 'others' })
+      if (error) throw new Error(error.message)
+    }
+  }
+
+  const deleteAccount = async (confirmText: string) => {
+    if (confirmText.trim().toUpperCase() !== 'HAPUS') {
+      throw new Error('Ketik HAPUS untuk mengonfirmasi penghapusan akun.')
+    }
+    if (mode === 'supabase' && supabase) {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const accessToken = sessionData.session?.access_token
+      if (!accessToken) {
+        throw new Error('Sesi login tidak ditemukan. Masuk ulang lalu coba lagi.')
+      }
+      const { data, error } = await supabase.functions.invoke('delete-account', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: { confirmText: 'HAPUS' },
+      })
+      if (error || !data?.deleted) {
+        let detail = error?.message || 'Gagal menghapus akun.'
+        try {
+          const ctxRes = (error as any)?.context
+          if (ctxRes && typeof ctxRes.json === 'function') {
+            const errBody = await ctxRes.json()
+            if (errBody?.error) detail = errBody.error
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(detail)
+      }
+      await supabase.auth.signOut()
+      setState(createEmptyCloudState())
+      setIsAuthenticated(false)
+      return
+    }
+    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(AUTH_KEY)
+    setState(createInitialState())
+    setIsAuthenticated(false)
+  }
+
+  const importTransactionsCSV = async (
+    csvText: string
+  ): Promise<{ imported: number; skipped: number }> => {
+    const cleanText = csvText.replace(/^\uFEFF/, '')
+    const lines = cleanText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+    if (lines.length < 2) {
+      throw new Error('File CSV kosong atau tidak memiliki baris transaksi.')
+    }
+
+    const parseRow = (line: string): string[] => {
+      const out: string[] = []
+      let cur = ''
+      let inQuotes = false
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i]
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"'
+            i++
+          } else {
+            inQuotes = !inQuotes
+          }
+        } else if (ch === ',' && !inQuotes) {
+          out.push(cur.trim())
+          cur = ''
+        } else {
+          cur += ch
+        }
+      }
+      out.push(cur.trim())
+      return out
+    }
+
+    const defaultWallet =
+      state.wallets.find((w) => w.id === state.profile.dompet_default_id) || state.wallets[0]
+    if (!defaultWallet) {
+      throw new Error('Buat minimal 1 dompet dulu sebelum mengimpor transaksi.')
+    }
+
+    let imported = 0
+    let skipped = 0
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseRow(lines[i])
+      if (cols.length < 6) {
+        skipped++
+        continue
+      }
+      const [rawDate, rawType, rawTitle, rawCat, rawWallet, rawNominal, , rawNote = ''] = cols
+      const tipe =
+        rawType === 'masuk' || rawType === 'keluar' ? rawType : null
+      const nominal = Math.round(Number(String(rawNominal).replace(/[^\d.-]/g, '')) || 0)
+      if (!tipe || nominal <= 0) {
+        skipped++
+        continue
+      }
+      const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getTodayISO()
+      const cleanStr = (s: string) => s.replace(/^'/, '').trim()
+      const wal =
+        state.wallets.find((w) => w.nama.toLowerCase() === cleanStr(rawWallet).toLowerCase()) ||
+        defaultWallet
+      const cat = state.categories.find(
+        (c) => c.nama.toLowerCase() === cleanStr(rawCat).toLowerCase() && c.tipe === tipe
+      )
+
+      await addTransaction({
+        tanggal,
+        tipe,
+        nominal,
+        wallet_id: wal.id,
+        wallet_tujuan_id: null,
+        category_id: cat?.id || null,
+        judul: cleanStr(rawTitle) || cat?.nama || 'Impor CSV',
+        catatan: cleanStr(rawNote),
+        sumber: 'manual',
+      })
+      imported++
+    }
+
+    if (imported === 0) {
+      throw new Error('Tidak ada baris transaksi valid yang bisa diimpor (cek format CSV Cashly).')
+    }
+    return { imported, skipped }
+  }
+
+  const exportBackupJSON = () => {
+    const backup = {
+      app: 'Cashly',
+      version: '1.0',
+      exported_at: new Date().toISOString(),
+      profile: {
+        nama: state.profile.nama,
+        awal_periode: state.profile.awal_periode,
+        persen_kebutuhan: state.profile.persen_kebutuhan,
+        persen_keinginan: state.profile.persen_keinginan,
+        persen_tabungan: state.profile.persen_tabungan,
+        ukuran_teks: state.profile.ukuran_teks,
+      },
+      ai_aliases: aiAliases,
+      wallets: state.wallets,
+      categories: state.categories,
+      transactions: activeTransactions,
+      budgets: state.budgets,
+      goals: state.goals,
+      assets: state.assets,
+      debts: state.debts,
+      recurringRules: state.recurringRules,
+    }
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json;charset=utf-8;',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `cashly-backup-${getTodayISO()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const restoreBackupJSON = async (
+    jsonText: string
+  ): Promise<{ wallets: number; transactions: number }> => {
+    let parsed: any
+    try {
+      parsed = JSON.parse(jsonText)
+    } catch {
+      throw new Error('File backup bukan JSON yang valid.')
+    }
+    if (!parsed || parsed.app !== 'Cashly' || !Array.isArray(parsed.wallets)) {
+      throw new Error('Format file backup Cashly tidak dikenali.')
+    }
+
+    if (Array.isArray(parsed.ai_aliases)) {
+      await saveAIAliases(parsed.ai_aliases)
+    }
+
+    let addedWallets = 0
+    const walletNameMap = new Map<string, string>()
+    for (const w of state.wallets) {
+      walletNameMap.set(w.nama.toLowerCase(), w.id)
+    }
+
+    for (const bw of parsed.wallets as Wallet[]) {
+      if (!bw?.nama) continue
+      const key = bw.nama.toLowerCase()
+      if (!walletNameMap.has(key)) {
+        await addWallet({
+          nama: bw.nama,
+          tipe: bw.tipe || 'bank',
+          saldo_awal: Number(bw.saldo_awal) || 0,
+          ikon: bw.ikon || '💳',
+          warna: bw.warna || '#2F7BE5',
+        })
+        addedWallets++
+      }
+    }
+
+    let addedTx = 0
+    if (Array.isArray(parsed.transactions)) {
+      const existingSig = new Set(
+        activeTransactions.map((t) => `${t.tanggal}|${t.tipe}|${t.nominal}|${t.judul}`)
+      )
+      const fallbackWalletId = state.wallets[0]?.id
+      for (const bt of parsed.transactions as Transaction[]) {
+        if (!bt || bt.tipe === 'transfer' || !(Number(bt.nominal) > 0)) continue
+        const sig = `${bt.tanggal}|${bt.tipe}|${bt.nominal}|${bt.judul}`
+        if (existingSig.has(sig)) continue
+        const targetWalId =
+          state.wallets.find((w) => w.id === bt.wallet_id)?.id || fallbackWalletId
+        if (!targetWalId) continue
+        await addTransaction({
+          tanggal: bt.tanggal || getTodayISO(),
+          tipe: bt.tipe,
+          nominal: Math.round(Number(bt.nominal)),
+          wallet_id: targetWalId,
+          wallet_tujuan_id: null,
+          category_id: state.categories.find((c) => c.id === bt.category_id)?.id || null,
+          judul: bt.judul || 'Transaksi Backup',
+          catatan: bt.catatan || '',
+          sumber: bt.sumber || 'manual',
+        })
+        addedTx++
+      }
+    }
+
+    return { wallets: addedWallets, transactions: addedTx }
+  }
+
+  const submitFeedback = async (
+    kategori: 'saran' | 'bug' | 'pertanyaan' | 'lainnya',
+    pesan: string
+  ) => {
+    const clean = pesan.trim()
+    if (clean.length < 3) {
+      throw new Error('Tuliskan masukan minimal 3 karakter.')
+    }
+    if (mode === 'supabase' && supabase) {
+      const uid = await getSupabaseUserId()
+      const { error } = await supabase.from('feedback').insert({
+        user_id: uid,
+        kategori,
+        pesan: clean.slice(0, 2000),
+      })
+      if (error) {
+        if (error.code === '42P01' || error.message.toLowerCase().includes('feedback')) {
+          throw new Error(
+            'Tabel feedback belum dibuat di Supabase. Jalankan migrasi 004_profile_features.sql terlebih dahulu.'
+          )
+        }
+        throw new Error(error.message)
+      }
+    }
+  }
+
   return (
     <CashlyContext.Provider
       value={{
@@ -1314,22 +1928,42 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         assets: state.assets,
         debts: state.debts,
         recurringRules: state.recurringRules,
-        transactions: state.transactions,
+        transactions: activeTransactions,
+        trashedTransactions,
         aiMessages: state.aiMessages,
         aiSending,
         aiDailyUsed,
         aiDailyLimit,
+        aiAliases,
+        notificationPrefs,
+        pushSupported,
+        pushSubscribed,
+        appPinEnabled,
+        pinUnlocked,
         passwordRecovery,
         signIn,
         signUp,
         resetPassword,
         updatePassword,
         signOut,
+        signOutOtherDevices,
+        deleteAccount,
         updateProfile,
         setTextSize,
+        saveAIAliases,
+        saveNotificationPrefs,
+        enableWebPush,
+        disableWebPush,
+        sendTestPush,
+        enableAppPin,
+        verifyAppPin,
+        disableAppPin,
         addTransaction,
         updateTransaction,
         deleteTransaction,
+        restoreTransaction,
+        permanentlyDeleteTransaction,
+        emptyTrash,
         addWallet,
         updateWallet,
         deleteWallet,
@@ -1354,6 +1988,10 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         cancelAIDraft,
         clearAIChat,
         exportTransactionsCSV,
+        importTransactionsCSV,
+        exportBackupJSON,
+        restoreBackupJSON,
+        submitFeedback,
         resetLocalData,
         clearToEmptyLocal,
       }}

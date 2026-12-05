@@ -32,7 +32,7 @@ function formatLocalISO(d: Date): string {
 }
 
 export const ReportsPage: React.FC = () => {
-  const { profile, transactions, categories, privacyMode, reportRange, setReportRange } = useCashly()
+  const { profile, transactions, categories, reportRange, setReportRange } = useCashly()
   const [activeRange, setActiveRange] = useState<ReportRangeOption>(reportRange)
 
   useEffect(() => {
@@ -182,7 +182,7 @@ export const ReportsPage: React.FC = () => {
           <div>
             <div className="text-xs text-primary-100">{rangeInfo.summaryTitle}</div>
             <div className="font-num text-2xl font-bold mt-0.5">
-              {formatRupiah(report.diff, privacyMode, true)}
+              {formatRupiah(report.diff, false, true)}
             </div>
           </div>
           <div className="text-right">
@@ -194,13 +194,13 @@ export const ReportsPage: React.FC = () => {
           <div className="p-4">
             <div className="text-xs text-cashly-muted">Total Pemasukan</div>
             <div className="font-num text-base font-bold text-cashly-income mt-0.5">
-              {formatRupiah(report.totalIn, privacyMode)}
+              {formatRupiah(report.totalIn)}
             </div>
           </div>
           <div className="p-4">
             <div className="text-xs text-cashly-muted">Total Pengeluaran</div>
             <div className="font-num text-base font-bold text-cashly-expense mt-0.5">
-              {formatRupiah(report.totalOut, privacyMode)}
+              {formatRupiah(report.totalOut)}
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@ export const ReportsPage: React.FC = () => {
                   width={48}
                 />
                 <Tooltip
-                  formatter={(value: number) => formatRupiah(value, privacyMode)}
+                  formatter={(value: number) => formatRupiah(value)}
                   contentStyle={{ borderRadius: 12, borderColor: '#DCE6F2', fontSize: 12 }}
                 />
                 <Bar dataKey="masuk" name="Pemasukan" fill="#157A52" radius={[4, 4, 0, 0]} />
@@ -268,7 +268,7 @@ export const ReportsPage: React.FC = () => {
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(value: number) => formatRupiah(value, privacyMode)}
+                    formatter={(value: number) => formatRupiah(value)}
                     contentStyle={{ borderRadius: 12, borderColor: '#DCE6F2', fontSize: 12 }}
                   />
                 </PieChart>
@@ -288,7 +288,7 @@ export const ReportsPage: React.FC = () => {
                       <span className="font-semibold text-primary-900">{item.name}</span>
                     </div>
                     <span className="font-num font-bold text-primary-900">
-                      {formatRupiah(item.value, privacyMode)}{' '}
+                      {formatRupiah(item.value)}{' '}
                       <span className="text-cashly-muted font-normal">({pct}%)</span>
                     </span>
                   </div>

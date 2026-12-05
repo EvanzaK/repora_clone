@@ -101,7 +101,7 @@ export const Layout: React.FC = () => {
                   ? 'bg-primary-900 border-primary-900 text-white'
                   : 'bg-white border-cashly-border text-primary-900 hover:bg-primary-50'
               }`}
-              aria-label={privacyMode ? 'Tampilkan nominal' : 'Sembunyikan nominal (Mode Privasi)'}
+              aria-label={privacyMode ? 'Tampilkan saldo' : 'Sembunyikan saldo (Mode Privasi)'}
             >
               {privacyMode ? (
                 <Lock className="w-4 h-4" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Download, Lock, LockOpen, Plus, Search, Trash2 } from 'lucide-react'
+import { Download, Plus, Search, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import {
   formatDateHeading,
@@ -19,8 +19,6 @@ export const TransactionsPage: React.FC = () => {
     transactions,
     wallets,
     categories,
-    privacyMode,
-    togglePrivacyMode,
     deleteTransaction,
     exportTransactionsCSV,
   } = useCashly()
@@ -101,22 +99,8 @@ export const TransactionsPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold text-primary-900">Transaksi</h1>
-            <button
-              type="button"
-              onClick={togglePrivacyMode}
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-cashly-muted hover:text-primary-900"
-              aria-label={privacyMode ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-            >
-              {privacyMode ? (
-                <Lock className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <LockOpen className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-          <p className="text-xs text-cashly-muted">Uangmu lari ke mana aja?</p>
+          <h1 className="text-2xl font-bold text-primary-900">Transaksi</h1>
+          <p className="text-xs text-cashly-muted mt-0.5">Uangmu lari ke mana aja?</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -259,7 +243,7 @@ export const TransactionsPage: React.FC = () => {
                     {formatDateHeading(date)}
                   </h2>
                   <span className="font-num text-xs font-semibold text-cashly-muted">
-                    {formatRupiah(subtotal, privacyMode, true)}
+                    {formatRupiah(subtotal, false, true)}
                   </span>
                 </div>
 
@@ -312,7 +296,7 @@ export const TransactionsPage: React.FC = () => {
                             }`}
                           >
                             {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
-                            {formatRupiah(tx.nominal, privacyMode)}
+                            {formatRupiah(tx.nominal)}
                           </span>
                           <button
                             type="button"
@@ -343,7 +327,7 @@ export const TransactionsPage: React.FC = () => {
         title="Hapus Transaksi?"
         description={
           pendingDelete
-            ? `Transaksi "${pendingDelete.judul}" senilai ${formatRupiah(pendingDelete.nominal, privacyMode)} akan dihapus permanen dan saldo dompet akan disesuaikan.`
+            ? `Transaksi "${pendingDelete.judul}" senilai ${formatRupiah(pendingDelete.nominal)} akan dihapus permanen dan saldo dompet akan disesuaikan.`
             : ''
         }
         confirmLabel="Ya, Hapus"

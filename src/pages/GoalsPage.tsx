@@ -237,8 +237,8 @@ export const GoalsPage: React.FC = () => {
 
       <Modal open={modalOpen} title="Buat Goal Baru" onClose={() => setModalOpen(false)}>
         <form onSubmit={handleAdd} className="space-y-3.5">
-          <div className="grid grid-cols-4 gap-2">
-            <div>
+          <div className="grid grid-cols-4 gap-2.5">
+            <div className="min-w-0">
               <label htmlFor="g-ikon" className="block text-xs font-semibold text-cashly-muted mb-1">
                 Simbol
               </label>
@@ -247,10 +247,10 @@ export const GoalsPage: React.FC = () => {
                 type="text"
                 value={ikon}
                 onChange={(e) => setIkon(e.target.value)}
-                className="w-full min-h-[44px] px-2 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-center text-base"
+                className="w-full h-[44px] px-2 rounded-xl border border-cashly-border bg-cashly-bg text-center text-base focus:border-primary-500 focus:bg-white"
               />
             </div>
-            <div className="col-span-3">
+            <div className="col-span-3 min-w-0">
               <label htmlFor="g-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
                 Nama goal
               </label>
@@ -261,7 +261,7 @@ export const GoalsPage: React.FC = () => {
                 placeholder="Contoh: Dana Darurat"
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-sm"
+                className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
               />
             </div>
           </div>
@@ -276,7 +276,7 @@ export const GoalsPage: React.FC = () => {
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               placeholder="50000000"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold"
+              className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold text-sm focus:border-primary-500 focus:bg-white"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -289,20 +289,26 @@ export const GoalsPage: React.FC = () => {
                 type="number"
                 value={terkumpul}
                 onChange={(e) => setTerkumpul(e.target.value)}
-                className="block w-full min-w-0 max-w-full box-border min-h-[44px] px-3 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm"
+                className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm focus:border-primary-500 focus:bg-white"
               />
             </div>
             <div className="min-w-0">
               <label htmlFor="g-tgl" className="block text-xs font-semibold text-cashly-muted mb-1">
                 Target tanggal
               </label>
-              <input
-                id="g-tgl"
-                type="date"
-                value={tanggalTarget}
-                onChange={(e) => setTanggalTarget(e.target.value)}
-                className="block w-full min-w-0 max-w-full box-border min-h-[44px] px-3 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-sm"
-              />
+              <div className="relative w-full min-w-0 overflow-hidden rounded-xl">
+                <input
+                  id="g-tgl"
+                  type="date"
+                  value={tanggalTarget}
+                  onChange={(e) => setTanggalTarget(e.target.value)}
+                  className="date-input-field pl-3.5 pr-10 rounded-xl border border-cashly-border bg-cashly-bg text-sm text-primary-900 focus:border-primary-500 focus:bg-white"
+                />
+                <Calendar
+                  className="w-4 h-4 text-cashly-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
           {formError && (

@@ -4,6 +4,19 @@ export type CategoryGroup = 'kebutuhan' | 'keinginan' | 'tabungan' | 'pemasukan'
 export type TextSizeOption = 'kecil' | 'normal' | 'besar'
 export type ReportRangeOption = 'mingguan' | 'bulanan' | 'tahunan'
 
+export interface AIAlias {
+  id: string
+  singkatan: string
+  arti: string
+}
+
+export interface NotificationPrefs {
+  pengingatHarian: boolean
+  jamPengingat: string // HH:MM
+  pengingatUtang: boolean
+  pengingatAutomasi: boolean
+}
+
 export interface UserProfile {
   id: string
   email: string
@@ -15,6 +28,7 @@ export interface UserProfile {
   persen_tabungan: number
   ukuran_teks: TextSizeOption
   onboarding_selesai: boolean
+  ai_aliases?: AIAlias[]
 }
 
 export interface Wallet {
@@ -48,6 +62,7 @@ export interface Transaction {
   catatan: string
   sumber: 'ai' | 'manual' | 'automasi'
   goal_id?: string | null
+  deleted_at?: string | null
   created_at: string
 }
 
