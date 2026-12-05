@@ -85,10 +85,20 @@ export interface SerializedPushSub {
   deviceLabel: string
 }
 
+function arrayBufferToBase64Url(buf: ArrayBuffer | null): string {
+  if (!buf) return ''
+  const bytes = new Uint8Array(buf)
+  let binary = ''
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i])
+  }
+  return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
 export function serializePushSubscription(sub: PushSubscription): SerializedPushSub | null {
-  const json = sub.toJSON()
-  const p256dh = json.keys?.p256dh || ''
-  const auth = json.keys?.auth || ''
+  const json = typeof sub.toJSON === 'function' ? sub.toJSON() : {}
+  const p256dh = json.keys?.p256dh || arrayBufferToBase64Url(sub.getKey('p256dh'))
+  const auth = json.keys?.auth || arrayBufferToBase64Url(sub.getKey('auth'))
   if (!sub.endpoint || !p256dh || !auth) return null
   return {
     endpoint: sub.endpoint,
@@ -138,19 +148,12 @@ export async function subscribeDeviceToPush(vapidPublicKey: string): Promise<Ser
     })
   }
 
-  const json = sub.toJSON()
-  const p256dh = json.keys?.p256dh || ''
-  const auth = json.keys?.auth || ''
-  if (!sub.endpoint || !p256dh || !auth) {
+  const serialized = serializePushSubscription(sub)
+  if (!serialized) {
     throw new Error('Gagal membaca kunci enkripsi push dari browser.')
   }
 
-  return {
-    endpoint: sub.endpoint,
-    p256dh,
-    auth,
-    deviceLabel: getDeviceLabel(),
-  }
+  return serialized
 }
 
 export async function unsubscribeDeviceFromPush(): Promise<string | null> {

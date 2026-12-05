@@ -20,7 +20,9 @@ create table if not exists public.push_subscriptions (
 create index if not exists idx_push_subscriptions_user
   on public.push_subscriptions(user_id);
 
-grant select, insert, update, delete on table public.push_subscriptions to authenticated;
+grant select, insert, update, delete on table public.push_subscriptions to authenticated, service_role;
+grant select, update on table public.profiles to service_role;
+grant select on table public.debts, public.recurring_rules to service_role;
 
 alter table public.push_subscriptions enable row level security;
 

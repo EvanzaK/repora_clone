@@ -175,9 +175,17 @@ Deno.serve(async (req) => {
     const incomingCronSecret = (req.headers.get('x-cron-secret') ?? '').trim()
     if (cronSecret && incomingCronSecret && incomingCronSecret === cronSecret) {
       const { todayISO, tomorrowISO, hhmm } = getNowWIB()
-      const { data: allSubs } = await adminSupabase
+      const { data: allSubs, error: allSubsErr } = await adminSupabase
         .from('push_subscriptions')
         .select('id, user_id, endpoint, p256dh, auth')
+
+      if (allSubsErr) {
+        console.error('send-push cron select error:', allSubsErr)
+        return new Response(
+          JSON.stringify({ ok: false, error: `DB error: ${allSubsErr.message}` }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
 
       const subsList = (allSubs as SubRow[]) || []
       if (subsList.length === 0) {
@@ -325,12 +333,66 @@ Deno.serve(async (req) => {
       })
     }
 
-    const { data: userSubs } = await adminSupabase
+    let reqBody: {
+      mode?: string
+      subscription?: { endpoint?: string; p256dh?: string; auth?: string; deviceLabel?: string }
+    } = {}
+    try {
+      reqBody = await req.json()
+    } catch {
+      // optional body
+    }
+
+    // Jika klien mengirim subscription aktif perangkat ini, simpan/sinkronkan dulu via userSupabase
+    if (
+      reqBody.subscription?.endpoint &&
+      reqBody.subscription?.p256dh &&
+      reqBody.subscription?.auth
+    ) {
+      await userSupabase.from('push_subscriptions').upsert(
+        {
+          user_id: user.id,
+          endpoint: reqBody.subscription.endpoint,
+          p256dh: reqBody.subscription.p256dh,
+          auth: reqBody.subscription.auth,
+          device_label: reqBody.subscription.deviceLabel || 'Perangkat Web',
+        },
+        { onConflict: 'endpoint' }
+      )
+    }
+
+    // Baca daftar perangkat memakai userSupabase (izin authenticated + RLS)
+    const { data: userSubs, error: userSubsErr } = await userSupabase
       .from('push_subscriptions')
       .select('id, user_id, endpoint, p256dh, auth')
       .eq('user_id', user.id)
 
-    const subs = (userSubs as SubRow[]) || []
+    if (userSubsErr) {
+      console.error('send-push userSubsErr:', userSubsErr)
+      return new Response(
+        JSON.stringify({ error: `Gagal membaca push_subscriptions: ${userSubsErr.message}` }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    let subs = (userSubs as SubRow[]) || []
+    if (
+      subs.length === 0 &&
+      reqBody.subscription?.endpoint &&
+      reqBody.subscription?.p256dh &&
+      reqBody.subscription?.auth
+    ) {
+      subs = [
+        {
+          id: 'direct',
+          user_id: user.id,
+          endpoint: reqBody.subscription.endpoint,
+          p256dh: reqBody.subscription.p256dh,
+          auth: reqBody.subscription.auth,
+        },
+      ]
+    }
+
     if (subs.length === 0) {
       return new Response(
         JSON.stringify({
@@ -340,7 +402,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const result = await sendToSubscriptions(adminSupabase, subs, {
+    const result = await sendToSubscriptions(userSupabase, subs, {
       title: 'Cashly.',
       body: 'Notifikasi push aktif! Pengingat Cashly akan muncul di Lock Screen dengan suara perangkatmu.',
       url: '/profil',

@@ -1650,18 +1650,23 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     // Pastikan subscription perangkat saat ini benar-benar sudah tersimpan di database
+    let activeSerialized: SerializedPushSub | null = null
     const existingSub = await getActivePushSubscription()
     if (existingSub) {
-      const serialized = serializePushSubscription(existingSub)
-      if (serialized) {
+      activeSerialized = serializePushSubscription(existingSub)
+      if (activeSerialized) {
         try {
-          await savePushSubToSupabase(serialized)
+          await savePushSubToSupabase(activeSerialized)
         } catch {
           await enableWebPush()
+          const refreshed = await getActivePushSubscription()
+          activeSerialized = refreshed ? serializePushSubscription(refreshed) : null
         }
       }
     } else {
       await enableWebPush()
+      const refreshed = await getActivePushSubscription()
+      activeSerialized = refreshed ? serializePushSubscription(refreshed) : null
     }
 
     const { data: sessionData } = await supabase.auth.getSession()
@@ -1672,7 +1677,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const { data, error } = await supabase.functions.invoke('send-push', {
       headers: { Authorization: `Bearer ${accessToken}` },
-      body: { mode: 'test' },
+      body: { mode: 'test', subscription: activeSerialized },
     })
 
     if (error || !data?.ok) {
