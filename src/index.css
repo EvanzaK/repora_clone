@@ -177,3 +177,155 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* One-shot 2.2s ping-pong bubble wave (right -> left -> right) then settles calmly */
+.privacy-dot {
+  will-change: transform, opacity;
+  animation-duration: 2.2s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+.privacy-dot-5 {
+  animation-name: cashly-bubble-5;
+}
+.privacy-dot-4 {
+  animation-name: cashly-bubble-4;
+}
+.privacy-dot-3 {
+  animation-name: cashly-bubble-3;
+}
+.privacy-dot-2 {
+  animation-name: cashly-bubble-2;
+}
+.privacy-dot-1 {
+  animation-name: cashly-bubble-1;
+}
+.privacy-dot-0 {
+  animation-name: cashly-bubble-0;
+}
+
+@keyframes cashly-bubble-5 {
+  0% {
+    transform: translateY(0) scale(0.92);
+    opacity: 0.72;
+  }
+  6%,
+  86% {
+    transform: translateY(-2.5px) scale(1.38);
+    opacity: 1;
+  }
+  18%,
+  74% {
+    transform: translateY(0) scale(0.86);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes cashly-bubble-4 {
+  0%,
+  26%,
+  66% {
+    transform: translateY(0) scale(0.86);
+    opacity: 0.55;
+  }
+  14%,
+  78% {
+    transform: translateY(-2.5px) scale(1.38);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes cashly-bubble-3 {
+  0%,
+  10%,
+  34%,
+  58% {
+    transform: translateY(0) scale(0.86);
+    opacity: 0.55;
+  }
+  22%,
+  70% {
+    transform: translateY(-2.5px) scale(1.38);
+    opacity: 1;
+  }
+  84%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes cashly-bubble-2 {
+  0%,
+  18%,
+  42%,
+  50% {
+    transform: translateY(0) scale(0.86);
+    opacity: 0.55;
+  }
+  30%,
+  62% {
+    transform: translateY(-2.5px) scale(1.38);
+    opacity: 1;
+  }
+  76%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes cashly-bubble-1 {
+  0%,
+  26%,
+  46% {
+    transform: translateY(0) scale(0.86);
+    opacity: 0.55;
+  }
+  38%,
+  54% {
+    transform: translateY(-2.5px) scale(1.38);
+    opacity: 1;
+  }
+  68%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes cashly-bubble-0 {
+  0%,
+  34% {
+    transform: translateY(0) scale(0.86);
+    opacity: 0.55;
+  }
+  46% {
+    transform: translateY(-2.5px) scale(1.38);
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy-dot {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0.92 !important;
+  }
+}

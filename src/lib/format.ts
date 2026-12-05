@@ -1,5 +1,5 @@
 export function formatRupiah(amount: number, hidden = false, showSign = false): string {
-  if (hidden) return 'Rp••••••'
+  if (hidden) return '• • • • • •'
   const abs = Math.abs(Math.round(amount))
   const formatted = new Intl.NumberFormat('id-ID').format(abs)
   if (amount < 0) return `-Rp${formatted}`

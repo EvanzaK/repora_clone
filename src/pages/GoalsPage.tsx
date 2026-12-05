@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
 import { Calendar, Lock, LockOpen, Plus, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatDateReadable, formatRupiah } from '../lib/format'
+import { formatDateReadable } from '../lib/format'
 import { Goal } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { PrivacyAmount } from '../components/PrivacyAmount'
 
 export const GoalsPage: React.FC = () => {
   const { goals, privacyMode, togglePrivacyMode, addGoal, updateGoal, deleteGoal } = useCashly()
@@ -180,14 +181,17 @@ export const GoalsPage: React.FC = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-num text-lg font-bold text-primary-900 truncate">
-                      {formatRupiah(g.terkumpul, privacyMode)}
+                      <PrivacyAmount amount={g.terkumpul} hidden={privacyMode} size="lg" />
                     </div>
-                    <div className="font-num text-xs text-cashly-muted">
-                      dari {formatRupiah(g.target, privacyMode)}
+                    <div className="font-num text-xs text-cashly-muted flex items-center gap-1">
+                      <span>dari</span>
+                      <PrivacyAmount amount={g.target} hidden={privacyMode} size="sm" />
                     </div>
                     {remaining > 0 && (
-                      <div className="text-xs text-primary-700 font-medium mt-1">
-                        Perlu sisihkan {formatRupiah(monthlyRec, privacyMode)}/bulan
+                      <div className="text-xs text-primary-700 font-medium mt-1 flex items-center gap-1 flex-wrap">
+                        <span>Perlu sisihkan</span>
+                        <PrivacyAmount amount={monthlyRec} hidden={privacyMode} size="sm" />
+                        <span>/bulan</span>
                       </div>
                     )}
                   </div>

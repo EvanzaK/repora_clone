@@ -304,7 +304,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [loading, setLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
-  const [privacyMode, setPrivacyMode] = useState(false)
+  const [privacyMode, setPrivacyMode] = useState(true)
   const [reportRange, setReportRangeState] = useState<ReportRangeOption>(() => loadReportRange())
   const [aiAliases, setAiAliases] = useState<AIAlias[]>(() => loadLocalAliases())
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(() => loadNotifPrefs())
@@ -590,6 +590,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (mode === 'supabase' && supabase) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) return { error: error.message }
+      setPrivacyMode(true)
       return {}
     }
     localStorage.setItem(AUTH_KEY, '1')
@@ -597,6 +598,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...prev,
       profile: { ...prev.profile, email: email || prev.profile.email },
     }))
+    setPrivacyMode(true)
     setIsAuthenticated(true)
     return {}
   }
@@ -612,12 +614,14 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         },
       })
       if (error) return { error: error.message }
+      setPrivacyMode(true)
       return {}
     }
     const fresh = createInitialState(email, nama || 'Pengguna')
     fresh.profile.onboarding_selesai = true
     setState(fresh)
     localStorage.setItem(AUTH_KEY, '1')
+    setPrivacyMode(true)
     setIsAuthenticated(true)
     return {}
   }
@@ -1707,12 +1711,16 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const verifyAppPin = async (pin: string) => {
     const stored = localStorage.getItem(PIN_HASH_KEY)
     if (!stored) {
+      setPrivacyMode(true)
       setPinUnlocked(true)
       return true
     }
     const hash = await computePinHash(pin)
     const ok = hash === stored
-    if (ok) setPinUnlocked(true)
+    if (ok) {
+      setPrivacyMode(true)
+      setPinUnlocked(true)
+    }
     return ok
   }
 

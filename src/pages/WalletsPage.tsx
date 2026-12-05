@@ -8,11 +8,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatRupiah } from '../lib/format'
 import { Wallet, WalletType } from '../types'
 import { ManualTxModal } from '../components/ManualTxModal'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { PrivacyAmount } from '../components/PrivacyAmount'
 
 const TYPE_LABELS: Record<WalletType, string> = {
   bank: 'Bank',
@@ -164,7 +164,7 @@ export const WalletsPage: React.FC = () => {
             Saldo & Tabungan
           </h2>
           <span className="font-num text-sm font-bold text-primary-700">
-            {formatRupiah(totalSavings, privacyMode)}
+            <PrivacyAmount amount={totalSavings} hidden={privacyMode} size="md" />
           </span>
         </div>
 
@@ -215,7 +215,7 @@ export const WalletsPage: React.FC = () => {
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="font-num text-sm font-bold text-primary-900">
-                      {formatRupiah(bal, privacyMode)}
+                      <PrivacyAmount amount={bal} hidden={privacyMode} size="md" />
                     </span>
                     <button
                       type="button"
@@ -240,7 +240,7 @@ export const WalletsPage: React.FC = () => {
             Kartu Kredit & Cicilan
           </h2>
           <span className="font-num text-sm font-bold text-cashly-expense">
-            {formatRupiah(totalCredit, privacyMode)}
+            <PrivacyAmount amount={totalCredit} hidden={privacyMode} size="md" />
           </span>
         </div>
 
@@ -271,7 +271,7 @@ export const WalletsPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="font-num text-sm font-bold">
-                      {formatRupiah(bal, privacyMode)}
+                      <PrivacyAmount amount={bal} hidden={privacyMode} size="md" />
                     </span>
                     <button
                       type="button"

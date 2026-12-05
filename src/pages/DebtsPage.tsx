@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { Calendar, CheckCircle2, Plus, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatDateReadable, formatRupiah, offsetDaysISO } from '../lib/format'
+import { formatDateReadable, offsetDaysISO } from '../lib/format'
 import { DebtItem } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { PrivacyAmount } from '../components/PrivacyAmount'
 
 export const DebtsPage: React.FC = () => {
   const { debts, wallets, profile, privacyMode, addDebt, payDebt, deleteDebt } = useCashly()
@@ -135,7 +136,7 @@ export const DebtsPage: React.FC = () => {
             tab === 'utang' ? 'text-cashly-expense' : 'text-cashly-income'
           }`}
         >
-          {formatRupiah(totalRemaining, privacyMode)}
+          <PrivacyAmount amount={totalRemaining} hidden={privacyMode} size="lg" />
         </span>
       </div>
 
@@ -193,8 +194,10 @@ export const DebtsPage: React.FC = () => {
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-cashly-muted">Sisa tagihan</span>
-                  <span className="font-num font-bold text-primary-900">
-                    {formatRupiah(d.sisa, privacyMode)} / {formatRupiah(d.total, privacyMode)}
+                  <span className="font-num font-bold text-primary-900 inline-flex items-center gap-1.5">
+                    <PrivacyAmount amount={d.sisa} hidden={privacyMode} size="sm" />
+                    <span>/</span>
+                    <PrivacyAmount amount={d.total} hidden={privacyMode} size="sm" />
                   </span>
                 </div>
 

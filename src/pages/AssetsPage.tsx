@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Lock, LockOpen, Plus, ShieldCheck, Trash2, Trophy } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatRupiah, getPeriodProgress, isDateInPeriod } from '../lib/format'
+import { getPeriodProgress, isDateInPeriod } from '../lib/format'
 import { AssetItem, AssetKind } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { PrivacyAmount } from '../components/PrivacyAmount'
 
 const KIND_LABELS: Record<AssetKind, string> = {
   reksadana: 'Reksa Dana',
@@ -166,13 +167,16 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
           <div className="text-xs font-semibold text-primary-100">
             {onlyInvestments ? 'Total Nilai Investasi' : 'Kekayaan Bersih'}
           </div>
-          <div className="font-num text-3xl font-bold mt-1">
-            {formatRupiah(
-              onlyInvestments
-                ? shownAssets.reduce((s, a) => s + a.nilai_kini, 0)
-                : summary.netWorth,
-              privacyMode
-            )}
+          <div className="font-num text-3xl font-bold mt-1 min-h-[36px] flex items-center">
+            <PrivacyAmount
+              amount={
+                onlyInvestments
+                  ? shownAssets.reduce((s, a) => s + a.nilai_kini, 0)
+                  : summary.netWorth
+              }
+              hidden={privacyMode}
+              size="hero"
+            />
           </div>
         </div>
 
@@ -207,7 +211,7 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
                 <div className="text-right">
                   <div className="text-[11px] text-primary-100">Target berikutnya</div>
                   <div className="font-num text-xs font-bold text-primary-100">
-                    {formatRupiah(summary.level.nextTarget, privacyMode)}
+                    <PrivacyAmount amount={summary.level.nextTarget} hidden={privacyMode} size="sm" />
                   </div>
                 </div>
               </div>
@@ -228,25 +232,25 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
               <div>
                 <div className="text-[11px] text-primary-100">Dompet & Akun</div>
                 <div className="font-num text-sm font-bold mt-0.5">
-                  {formatRupiah(summary.walletNet, privacyMode)}
+                  <PrivacyAmount amount={summary.walletNet} hidden={privacyMode} size="md" />
                 </div>
               </div>
               <div>
                 <div className="text-[11px] text-primary-100">Aset Likuid</div>
                 <div className="font-num text-sm font-bold mt-0.5">
-                  {formatRupiah(summary.liquidAssets, privacyMode)}
+                  <PrivacyAmount amount={summary.liquidAssets} hidden={privacyMode} size="md" />
                 </div>
               </div>
               <div>
                 <div className="text-[11px] text-primary-100">Aset Tetap</div>
                 <div className="font-num text-sm font-bold mt-0.5">
-                  {formatRupiah(summary.fixedAssets, privacyMode)}
+                  <PrivacyAmount amount={summary.fixedAssets} hidden={privacyMode} size="md" />
                 </div>
               </div>
               <div>
                 <div className="text-[11px] text-rose-200">Utang Berjalan</div>
                 <div className="font-num text-sm font-bold text-rose-200 mt-0.5">
-                  -{formatRupiah(summary.totalDebt, privacyMode)}
+                  <PrivacyAmount amount={-Math.abs(summary.totalDebt)} hidden={privacyMode} size="md" />
                 </div>
               </div>
             </div>
@@ -296,7 +300,7 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
                   <div className="flex items-center gap-1 shrink-0">
                     <div className="text-right">
                       <div className="font-num text-sm font-bold text-primary-900">
-                        {formatRupiah(a.nilai_kini, privacyMode)}
+                        <PrivacyAmount amount={a.nilai_kini} hidden={privacyMode} size="md" />
                       </div>
                       <div
                         className={`font-num text-xs font-semibold ${
@@ -304,7 +308,7 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
                         }`}
                       >
                         {pnl >= 0 ? '+' : ''}
-                        {pnlPct}% ({formatRupiah(pnl, privacyMode, true)})
+                        {pnlPct}% (<PrivacyAmount amount={pnl} hidden={privacyMode} showSign size="sm" />)
                       </div>
                     </div>
                     <button

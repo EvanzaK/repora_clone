@@ -2,10 +2,10 @@ import React, { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
+  Eye,
+  EyeOff,
   HandCoins,
   Landmark,
-  Lock,
-  LockOpen,
   MessageSquareText,
   PieChart,
   Repeat,
@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
+import { PrivacyAmount } from '../components/PrivacyAmount'
 import {
   formatCompactRupiah,
   formatDateHeading,
@@ -204,24 +205,28 @@ export const DashboardPage: React.FC = () => {
 
       {/* Focal Point: Navy Ledger Hero Card */}
       <section aria-label="Ringkasan hari ini" className="navy-ledger rounded-2xl p-5 text-white">
-        <div className="flex items-center justify-between mb-2">
+        <div className="mb-2">
           <span className="text-xs font-semibold text-primary-100">Sekilas Hari Ini</span>
+        </div>
+
+        <div className="font-num text-3xl font-bold tracking-tight min-h-[40px] flex items-center gap-3">
+          <PrivacyAmount
+            amount={monthStats.dailyBudgetRemaining}
+            hidden={privacyMode}
+            size="hero"
+          />
           <button
             type="button"
             onClick={togglePrivacyMode}
-            className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl hover:bg-white/10 flex items-center justify-center text-primary-100 transition-colors"
+            className="min-w-[40px] min-h-[40px] rounded-xl hover:bg-white/10 active:bg-white/15 flex items-center justify-center text-white/95 transition-colors shrink-0"
             aria-label={privacyMode ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
           >
             {privacyMode ? (
-              <Lock className="w-4 h-4" aria-hidden="true" />
+              <Eye className="w-[22px] h-[22px]" aria-hidden="true" />
             ) : (
-              <LockOpen className="w-4 h-4" aria-hidden="true" />
+              <EyeOff className="w-[22px] h-[22px]" aria-hidden="true" />
             )}
           </button>
-        </div>
-
-        <div className="font-num text-3xl font-bold tracking-tight">
-          {formatRupiah(monthStats.dailyBudgetRemaining, privacyMode)}
         </div>
         <p className="text-xs text-primary-100 mt-1">
           {monthStats.hasBudget
