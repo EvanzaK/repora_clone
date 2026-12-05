@@ -30,6 +30,8 @@ import { generateId } from '../lib/id'
 import {
   getActivePushSubscription,
   isWebPushSupported,
+  SerializedPushSub,
+  serializePushSubscription,
   subscribeDeviceToPush,
   unsubscribeDeviceFromPush,
 } from '../lib/push'
@@ -315,8 +317,46 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const aiDailyLimit = 50
 
   useEffect(() => {
-    getActivePushSubscription().then((sub) => setPushSubscribed(Boolean(sub)))
-  }, [isAuthenticated])
+    let active = true
+    async function syncExistingPush() {
+      const sub = await getActivePushSubscription()
+      if (!active) return
+      if (!sub) {
+        setPushSubscribed(false)
+        return
+      }
+      if (mode === 'supabase' && supabase && isAuthenticated) {
+        const serialized = serializePushSubscription(sub)
+        if (!serialized) {
+          setPushSubscribed(false)
+          return
+        }
+        const uid = await getSupabaseUserId()
+        if (!uid) {
+          setPushSubscribed(false)
+          return
+        }
+        const { error } = await supabase.from('push_subscriptions').upsert(
+          {
+            user_id: uid,
+            endpoint: serialized.endpoint,
+            p256dh: serialized.p256dh,
+            auth: serialized.auth,
+            device_label: serialized.deviceLabel,
+          },
+          { onConflict: 'endpoint' }
+        )
+        if (!active) return
+        setPushSubscribed(!error)
+      } else {
+        setPushSubscribed(true)
+      }
+    }
+    syncExistingPush()
+    return () => {
+      active = false
+    }
+  }, [isAuthenticated, mode])
 
   // Sync text size class to <html>
   useEffect(() => {
@@ -1546,28 +1586,43 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }
 
+  const savePushSubToSupabase = async (sub: SerializedPushSub) => {
+    if (mode !== 'supabase' || !supabase) return
+    const uid = await getSupabaseUserId()
+    if (!uid) {
+      throw new Error('Sesi login belum aktif. Masuk ulang lalu coba lagi.')
+    }
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      {
+        user_id: uid,
+        endpoint: sub.endpoint,
+        p256dh: sub.p256dh,
+        auth: sub.auth,
+        device_label: sub.deviceLabel,
+      },
+      { onConflict: 'endpoint' }
+    )
+    if (error) {
+      if (error.code === '42P01' || error.message.toLowerCase().includes('push_subscriptions')) {
+        throw new Error(
+          'Tabel push_subscriptions belum dibuat. Jalankan migrasi 005_web_push_notifications.sql di Supabase terlebih dahulu.'
+        )
+      }
+      throw new Error(error.message)
+    }
+  }
+
   const enableWebPush = async () => {
     const vapidPub = (import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim()
-    const sub = await subscribeDeviceToPush(vapidPub)
+    let sub = await subscribeDeviceToPush(vapidPub)
     if (mode === 'supabase' && supabase) {
-      const uid = await getSupabaseUserId()
-      const { error } = await supabase.from('push_subscriptions').upsert(
-        {
-          user_id: uid,
-          endpoint: sub.endpoint,
-          p256dh: sub.p256dh,
-          auth: sub.auth,
-          device_label: sub.deviceLabel,
-        },
-        { onConflict: 'endpoint' }
-      )
-      if (error) {
-        if (error.code === '42P01' || error.message.toLowerCase().includes('push_subscriptions')) {
-          throw new Error(
-            'Tabel push_subscriptions belum dibuat. Jalankan migrasi 005_web_push_notifications.sql di Supabase terlebih dahulu.'
-          )
-        }
-        throw new Error(error.message)
+      try {
+        await savePushSubToSupabase(sub)
+      } catch (err) {
+        // Jika endpoint lama masih terikat sesi/akun lain, buat subscription baru lalu simpan ulang
+        await unsubscribeDeviceFromPush().catch(() => {})
+        sub = await subscribeDeviceToPush(vapidPub)
+        await savePushSubToSupabase(sub)
       }
       await saveNotificationPrefs(notificationPrefs)
     }
@@ -1592,6 +1647,21 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { sent: 1, failed: 0 }
       }
       throw new Error('Mode uji Web Push penuh memerlukan koneksi Supabase Cloud.')
+    }
+
+    // Pastikan subscription perangkat saat ini benar-benar sudah tersimpan di database
+    const existingSub = await getActivePushSubscription()
+    if (existingSub) {
+      const serialized = serializePushSubscription(existingSub)
+      if (serialized) {
+        try {
+          await savePushSubToSupabase(serialized)
+        } catch {
+          await enableWebPush()
+        }
+      }
+    } else {
+      await enableWebPush()
     }
 
     const { data: sessionData } = await supabase.auth.getSession()

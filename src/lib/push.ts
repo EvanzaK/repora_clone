@@ -85,6 +85,19 @@ export interface SerializedPushSub {
   deviceLabel: string
 }
 
+export function serializePushSubscription(sub: PushSubscription): SerializedPushSub | null {
+  const json = sub.toJSON()
+  const p256dh = json.keys?.p256dh || ''
+  const auth = json.keys?.auth || ''
+  if (!sub.endpoint || !p256dh || !auth) return null
+  return {
+    endpoint: sub.endpoint,
+    p256dh,
+    auth,
+    deviceLabel: getDeviceLabel(),
+  }
+}
+
 export async function subscribeDeviceToPush(vapidPublicKey: string): Promise<SerializedPushSub> {
   if (!isSecureOriginForPush()) {
     throw new Error(
