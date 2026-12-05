@@ -1,5 +1,6 @@
 import React from 'react'
 import { formatRupiah } from '../lib/format'
+import { useCashly } from '../context/CashlyContext'
 
 export type PrivacyAmountSize = 'hero' | 'lg' | 'md' | 'sm'
 
@@ -25,6 +26,8 @@ export const PrivacyAmount: React.FC<PrivacyAmountProps> = ({
   size = 'md',
   className = '',
 }) => {
+  const { privacyWaveActive } = useCashly()
+
   if (!hidden) {
     return <span className={className}>{formatRupiah(amount, false, showSign)}</span>
   }
@@ -41,7 +44,9 @@ export const PrivacyAmount: React.FC<PrivacyAmountProps> = ({
         <span
           key={idx}
           aria-hidden="true"
-          className={`privacy-dot privacy-dot-${idx} ${s.dot} rounded-full bg-current inline-block`}
+          className={`${
+            privacyWaveActive ? `privacy-dot privacy-dot-${idx}` : 'privacy-dot-static'
+          } ${s.dot} rounded-full bg-current inline-block`}
         />
       ))}
     </span>

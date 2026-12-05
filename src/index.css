@@ -178,7 +178,12 @@
   scrollbar-width: none;
 }
 
-/* One-shot 2.2s ping-pong bubble wave (right -> left -> right) then settles calmly */
+/* One-shot 2.2s ping-pong bubble wave (right -> left -> right) once per open app session */
+.privacy-dot-static {
+  opacity: 0.92;
+  transform: none;
+}
+
 .privacy-dot {
   will-change: transform, opacity;
   animation-duration: 2.2s;

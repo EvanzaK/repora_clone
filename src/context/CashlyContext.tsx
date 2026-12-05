@@ -136,6 +136,7 @@ interface CashlyContextValue {
   loading: boolean
   isAuthenticated: boolean
   privacyMode: boolean
+  privacyWaveActive: boolean
   togglePrivacyMode: () => void
   reportRange: ReportRangeOption
   setReportRange: (range: ReportRangeOption) => void
@@ -305,6 +306,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [privacyMode, setPrivacyMode] = useState(true)
+  const [privacyWaveActive, setPrivacyWaveActive] = useState(true)
   const [reportRange, setReportRangeState] = useState<ReportRangeOption>(() => loadReportRange())
   const [aiAliases, setAiAliases] = useState<AIAlias[]>(() => loadLocalAliases())
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(() => loadNotifPrefs())
@@ -357,6 +359,15 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       active = false
     }
   }, [isAuthenticated, mode])
+
+  // One-shot privacy bubble wave: runs once per open app session, then stays static
+  useEffect(() => {
+    if (!privacyWaveActive || !privacyMode || loading || !isAuthenticated || !pinUnlocked) return
+    const timer = window.setTimeout(() => {
+      setPrivacyWaveActive(false)
+    }, 2300)
+    return () => window.clearTimeout(timer)
+  }, [privacyWaveActive, privacyMode, loading, isAuthenticated, pinUnlocked])
 
   // Sync text size class to <html>
   useEffect(() => {
@@ -656,6 +667,8 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.removeItem(AUTH_KEY)
     }
     setPasswordRecovery(false)
+    setPrivacyMode(true)
+    setPrivacyWaveActive(true)
     setIsAuthenticated(false)
   }
 
@@ -1999,7 +2012,11 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         loading,
         isAuthenticated,
         privacyMode,
-        togglePrivacyMode: () => setPrivacyMode((p) => !p),
+        privacyWaveActive,
+        togglePrivacyMode: () => {
+          setPrivacyWaveActive(false)
+          setPrivacyMode((p) => !p)
+        },
         reportRange,
         setReportRange,
         profile: state.profile,
