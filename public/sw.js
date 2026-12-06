@@ -1,5 +1,5 @@
-const CACHE_NAME = 'cashly-shell-v5'
-const CORE_ASSETS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png']
+const CACHE_NAME = 'cashly-shell-v6'
+const CORE_ASSETS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
