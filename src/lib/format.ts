@@ -69,6 +69,32 @@ export function formatDateHeading(isoDate: string): string {
   return `${d} ${MONTHS_SHORT[(m || 1) - 1]} ${y}`
 }
 
+const MONTHS_SHORT_TITLE = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+]
+
+export function formatDateShortLabel(isoDate: string): string {
+  const today = getTodayISO()
+  const yesterday = offsetDaysISO(-1)
+  if (isoDate === today) return 'Hari ini'
+  if (isoDate === yesterday) return 'Kemarin'
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const currentYear = new Date().getFullYear()
+  const mon = MONTHS_SHORT_TITLE[(m || 1) - 1] || ''
+  return y === currentYear ? `${d} ${mon}` : `${d} ${mon} ${y}`
+}
+
 export function formatDateReadable(isoDate: string): string {
   if (!isoDate) return '-'
   const [y, m, d] = isoDate.split('-').map(Number)

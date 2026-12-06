@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Calendar, CheckCircle2, Plus, Trash2 } from 'lucide-react'
+import { Calendar, CheckCircle2, Plus, Trash2, Wallet as WalletIcon } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { formatDateReadable, offsetDaysISO } from '../lib/format'
 import { DebtItem } from '../types'
@@ -87,70 +87,93 @@ export const DebtsPage: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900">Utang & Piutang</h1>
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Utang &amp; Piutang</h1>
           <p className="text-xs text-cashly-muted mt-0.5">
-            Pembayaran cicilan otomatis tercatat ke daftar transaksi.
+            Pembayaran cicilan otomatis tercatat ke daftar transaksi
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center transition-colors"
+          className="w-10 h-10 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105 shrink-0"
           aria-label={`Tambah ${tab}`}
         >
-          <Plus className="w-5 h-5" aria-hidden="true" />
+          <Plus className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-cashly-border">
+      {/* Segmented Pill Tabs matching 11 - Utang & Piutang v2 */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setTab('utang')}
-          className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
-            tab === 'utang' ? 'bg-primary-900 text-white' : 'text-cashly-muted hover:text-primary-900'
+          className={`h-10 rounded-full text-xs font-semibold transition-colors ${
+            tab === 'utang'
+              ? 'bg-primary-900 text-white shadow-sm'
+              : 'bg-[#F1F5F9] text-cashly-muted hover:text-cashly-ink'
           }`}
         >
-          Saya Berutang
+          Utang
         </button>
         <button
           type="button"
           onClick={() => setTab('piutang')}
-          className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
+          className={`h-10 rounded-full text-xs font-semibold transition-colors ${
             tab === 'piutang'
-              ? 'bg-primary-900 text-white'
-              : 'text-cashly-muted hover:text-primary-900'
+              ? 'bg-primary-900 text-white shadow-sm'
+              : 'bg-[#F1F5F9] text-cashly-muted hover:text-cashly-ink'
           }`}
         >
-          Piutang (Orang Pinjam)
+          Piutang
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl p-4 border border-cashly-border flex items-center justify-between">
-        <span className="text-xs font-semibold text-cashly-muted">
-          Total sisa {tab === 'utang' ? 'utang' : 'piutang'}
-        </span>
+      {/* Soft Pastel Summary Banner Card matching 11 - Utang & Piutang v2 */}
+      <div
+        className={`rounded-[20px] p-5 flex items-center justify-between gap-3 border ${
+          tab === 'utang'
+            ? 'bg-[#FFF1F2] border-[#FFE4E6]'
+            : 'bg-primary-100/80 border-primary-200/70'
+        }`}
+      >
+        <div>
+          <span className="text-xs font-medium text-cashly-muted">
+            {tab === 'utang' ? 'Total Utang' : 'Total Piutang'}
+          </span>
+          <div
+            className={`font-num text-[22px] font-bold mt-0.5 ${
+              tab === 'utang' ? 'text-cashly-ink' : 'text-primary-900'
+            }`}
+          >
+            <PrivacyAmount amount={totalRemaining} hidden={privacyMode} size="lg" />
+          </div>
+        </div>
         <span
-          className={`font-num text-lg font-bold ${
-            tab === 'utang' ? 'text-cashly-expense' : 'text-cashly-income'
+          className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+            tab === 'utang'
+              ? 'bg-[#FEE2E2] text-cashly-expense'
+              : 'bg-white text-primary-700'
           }`}
         >
-          <PrivacyAmount amount={totalRemaining} hidden={privacyMode} size="lg" />
+          <WalletIcon className="w-5 h-5" aria-hidden="true" />
         </span>
       </div>
 
       <div className="space-y-3">
         {list.length === 0 ? (
-          <div className="bg-white rounded-2xl p-7 border border-cashly-border text-center space-y-2.5">
-            <p className="text-sm font-bold text-primary-900">Tidak ada catatan {tab}</p>
+          <div className="cashly-card p-7 text-center space-y-2.5">
+            <p className="font-heading text-sm font-semibold text-cashly-ink">
+              Tidak ada catatan {tab}
+            </p>
             <p className="text-xs text-cashly-muted">
               Tambahkan jika ingin melacak jatuh tempo dan riwayat cicilan.
             </p>
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="min-h-[44px] px-4 rounded-xl bg-primary-500 text-white text-xs font-semibold"
+              className="min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold"
             >
               Catat {tab === 'utang' ? 'Utang' : 'Piutang'}
             </button>
@@ -159,16 +182,13 @@ export const DebtsPage: React.FC = () => {
           list.map((d) => {
             const paidPct = d.total > 0 ? Math.round(((d.total - d.sisa) / d.total) * 100) : 100
             return (
-              <article
-                key={d.id}
-                className="bg-white rounded-2xl p-4 border border-cashly-border space-y-3"
-              >
+              <article key={d.id} className="cashly-card p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-bold text-sm text-primary-900 flex items-center gap-2">
+                    <div className="font-heading font-semibold text-sm text-cashly-ink flex items-center gap-2">
                       <span>{d.pihak}</span>
                       {d.lunas && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-cashly-income inline-flex items-center gap-1">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                           Lunas
                         </span>
@@ -185,7 +205,7 @@ export const DebtsPage: React.FC = () => {
                       setDeleteError('')
                       setPendingDelete(d)
                     }}
-                    className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
+                    className="w-9 h-9 -mr-1.5 -mt-1 rounded-full text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
                     aria-label={`Hapus catatan ${d.pihak}`}
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -194,20 +214,23 @@ export const DebtsPage: React.FC = () => {
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-cashly-muted">Sisa tagihan</span>
-                  <span className="font-num font-bold text-primary-900 inline-flex items-center gap-1.5">
+                  <span className="font-num font-bold text-cashly-ink inline-flex items-center gap-1.5">
                     <PrivacyAmount amount={d.sisa} hidden={privacyMode} size="sm" />
-                    <span>/</span>
+                    <span className="text-cashly-muted font-normal">/</span>
                     <PrivacyAmount amount={d.total} hidden={privacyMode} size="sm" />
                   </span>
                 </div>
 
-                <div className="h-1.5 rounded-full bg-cashly-bg overflow-hidden">
-                  <div className="h-full bg-primary-500 rounded-full" style={{ width: `${paidPct}%` }} />
+                <div className="h-1.5 rounded-full bg-[#EDF2F5] overflow-hidden">
+                  <div
+                    className="h-full bg-primary-700 rounded-full"
+                    style={{ width: `${paidPct}%` }}
+                  />
                 </div>
 
                 {!d.lunas &&
                   (payingId === d.id ? (
-                    <div className="pt-3 border-t border-cashly-border space-y-2.5">
+                    <div className="pt-3 border-t border-[#EDF2F5] space-y-2.5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                           aria-label={`Nominal pembayaran ${d.pihak}`}
@@ -215,13 +238,13 @@ export const DebtsPage: React.FC = () => {
                           placeholder="Nominal bayar"
                           value={payAmount}
                           onChange={(e) => setPayAmount(e.target.value)}
-                          className="min-h-[44px] px-3 rounded-xl border border-primary-300 font-num text-xs"
+                          className="min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
                         />
                         <select
                           aria-label="Dompet pembayaran"
                           value={payWalletId}
                           onChange={(e) => setPayWalletId(e.target.value)}
-                          className="min-h-[44px] px-2.5 rounded-xl border border-cashly-border text-xs"
+                          className="min-h-[42px] px-2.5 rounded-xl border border-cashly-border text-xs"
                         >
                           {wallets.length === 0 ? (
                             <option value="">Belum ada dompet</option>
@@ -235,7 +258,10 @@ export const DebtsPage: React.FC = () => {
                         </select>
                       </div>
                       {payError && (
-                        <div role="alert" className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+                        <div
+                          role="alert"
+                          className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+                        >
                           {payError}
                         </div>
                       )}
@@ -243,14 +269,14 @@ export const DebtsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handlePay(d.id)}
-                          className="flex-1 min-h-[44px] rounded-xl bg-primary-500 text-white text-xs font-semibold"
+                          className="flex-1 min-h-[42px] rounded-xl emerald-cta text-white text-xs font-semibold"
                         >
                           Konfirmasi Pembayaran
                         </button>
                         <button
                           type="button"
                           onClick={() => setPayingId(null)}
-                          className="min-h-[44px] px-3 text-xs text-cashly-muted"
+                          className="min-h-[42px] px-3 text-xs text-cashly-muted"
                         >
                           Batal
                         </button>
@@ -264,7 +290,7 @@ export const DebtsPage: React.FC = () => {
                           setPayingId(d.id)
                           setPayAmount(String(d.sisa))
                         }}
-                        className="min-h-[44px] px-2 text-xs font-semibold text-primary-500 hover:underline"
+                        className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 transition-colors"
                       >
                         Catat Pembayaran
                       </button>
@@ -336,14 +362,17 @@ export const DebtsPage: React.FC = () => {
             />
           </div>
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+            >
               {formError}
             </div>
           )}
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+            className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-50"
           >
             {saving ? 'Menyimpan...' : 'Simpan Catatan'}
           </button>

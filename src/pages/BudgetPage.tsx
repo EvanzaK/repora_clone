@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronUp, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { formatRupiah, getCurrentPeriodYM, getPeriodProgress, isDateInPeriod } from '../lib/format'
 import { Category, CategoryGroup } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { CategoryBadgeIcon } from '../components/BrandMark'
 
 const GROUPS: Array<{ key: Exclude<CategoryGroup, 'pemasukan'>; label: string }> = [
   { key: 'kebutuhan', label: 'Kebutuhan' },
@@ -30,7 +31,6 @@ export const BudgetPage: React.FC = () => {
   const [ratioModal, setRatioModal] = useState(false)
   const [catModal, setCatModal] = useState(false)
   const [newCatNama, setNewCatNama] = useState('')
-  const [newCatIkon, setNewCatIkon] = useState('🏷️')
   const [newCatGroup, setNewCatGroup] = useState<Exclude<CategoryGroup, 'pemasukan'>>('kebutuhan')
   const [kebutuhan, setKebutuhan] = useState(profile.persen_kebutuhan)
   const [keinginan, setKeinginan] = useState(profile.persen_keinginan)
@@ -64,6 +64,13 @@ export const BudgetPage: React.FC = () => {
     }
     return map
   }, [budgets, ym])
+
+  const overall = useMemo(() => {
+    const totalLimit = Object.values(budgetByCat).reduce((s, v) => s + v, 0)
+    const totalSpent = Object.values(spentByCat).reduce((s, v) => s + v, 0)
+    const pct = totalLimit > 0 ? Math.min(100, Math.round((totalSpent / totalLimit) * 100)) : 0
+    return { totalLimit, totalSpent, pct }
+  }, [budgetByCat, spentByCat])
 
   const totalPersen = kebutuhan + keinginan + tabungan
 
@@ -103,26 +110,28 @@ export const BudgetPage: React.FC = () => {
     try {
       await addCategory({
         nama: newCatNama.trim(),
-        ikon: newCatIkon.trim() || '🏷️',
+        ikon: 'Rp',
         tipe: 'keluar',
         kelompok: newCatGroup,
       })
       setNewCatNama('')
-      setNewCatIkon('🏷️')
       setCatModal(false)
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal menambah kategori.')
     }
   }
 
+  const ringStroke =
+    overall.pct >= 100 ? '#EF4444' : overall.pct >= 80 ? '#D97706' : '#055A4B'
+
   return (
     <div className="space-y-5 pb-6">
-      <div className="flex items-start justify-between gap-2">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900">Budget</h1>
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Anggaran</h1>
           <p className="text-xs text-cashly-muted mt-0.5">
-            Proporsi {profile.persen_kebutuhan}% Kebutuhan, {profile.persen_keinginan}% Keinginan,{' '}
-            {profile.persen_tabungan}% Tabungan
+            Proporsi {profile.persen_kebutuhan}/{profile.persen_keinginan}/{profile.persen_tabungan}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -135,9 +144,9 @@ export const BudgetPage: React.FC = () => {
               setTabungan(profile.persen_tabungan)
               setRatioModal(true)
             }}
-            className="min-h-[44px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-primary-700 hover:bg-primary-50 flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 flex items-center gap-1.5 transition-colors"
           >
-            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             Ubah %
           </button>
           <button
@@ -146,16 +155,62 @@ export const BudgetPage: React.FC = () => {
               setFormError('')
               setCatModal(true)
             }}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center transition-colors"
-            aria-label="Tambah kategori budget"
+            className="w-9 h-9 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105"
+            aria-label="Tambah kategori anggaran"
           >
-            <Plus className="w-5 h-5" aria-hidden="true" />
+            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
           </button>
         </div>
       </div>
 
+      {/* Hero Donut Progress Card matching 06 - Anggaran v2 */}
+      <section className="cashly-card p-6 flex flex-col items-center text-center">
+        <div className="relative w-32 h-32 flex items-center justify-center">
+          <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="#E8F7F2" strokeWidth="11" />
+            <circle
+              cx="60"
+              cy="60"
+              r="48"
+              fill="none"
+              stroke={ringStroke}
+              strokeWidth="11"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 48}
+              strokeDashoffset={2 * Math.PI * 48 * (1 - overall.pct / 100)}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="font-num text-[26px] font-bold text-cashly-ink leading-none">
+              {overall.pct}%
+            </span>
+            <span className="text-[11px] text-cashly-muted mt-1">Terpakai</span>
+          </div>
+        </div>
+        <div className="mt-4 font-num text-sm font-semibold text-cashly-ink">
+          {formatRupiah(overall.totalSpent)}{' '}
+          <span className="font-normal text-cashly-muted">
+            / {formatRupiah(overall.totalLimit)}
+          </span>
+        </div>
+      </section>
+
+      {overall.pct >= 80 && (
+        <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] px-4 py-3 flex items-center gap-3 text-xs font-semibold text-[#92400E]">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+          <span>
+            {overall.pct >= 100
+              ? 'Penggunaan anggaran telah melewati batas periode ini.'
+              : 'Penggunaan anggaran mendekati batas periode ini!'}
+          </span>
+        </div>
+      )}
+
       {pageError && (
-        <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+        <div
+          role="alert"
+          className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+        >
           {pageError}
         </div>
       )}
@@ -168,18 +223,15 @@ export const BudgetPage: React.FC = () => {
         const isCollapsed = Boolean(collapsed[grp.key])
 
         return (
-          <section
-            key={grp.key}
-            className="bg-white rounded-2xl p-4 border border-cashly-border"
-          >
+          <section key={grp.key} className="cashly-card p-4">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-bold text-primary-900">{grp.label}</h2>
+              <h2 className="font-heading text-sm font-semibold text-cashly-ink">{grp.label}</h2>
               <button
                 type="button"
                 aria-expanded={!isCollapsed}
                 aria-label={`${isCollapsed ? 'Tampilkan' : 'Sembunyikan'} kategori ${grp.label}`}
                 onClick={() => setCollapsed((p) => ({ ...p, [grp.key]: !p[grp.key] }))}
-                className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl hover:bg-cashly-bg flex items-center justify-center text-cashly-muted"
+                className="w-9 h-9 -mr-1.5 rounded-full hover:bg-cashly-bg flex items-center justify-center text-cashly-muted"
               >
                 {isCollapsed ? (
                   <ChevronDown className="w-4 h-4" aria-hidden="true" />
@@ -189,22 +241,26 @@ export const BudgetPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="h-2 rounded-full bg-cashly-bg overflow-hidden mb-2">
+            <div className="h-2 rounded-full bg-[#EDF2F5] overflow-hidden mb-2">
               <div
                 className={`h-full rounded-full ${
-                  grpPct >= 100 ? 'bg-cashly-expense' : grpPct >= 80 ? 'bg-amber-500' : 'bg-primary-500'
+                  grpPct >= 100
+                    ? 'bg-cashly-expense'
+                    : grpPct >= 80
+                      ? 'bg-amber-500'
+                      : 'bg-primary-700'
                 }`}
                 style={{ width: `${grpPct}%` }}
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs font-medium text-cashly-muted pb-3 border-b border-cashly-border">
+            <div className="flex items-center justify-between text-xs font-medium text-cashly-muted pb-3 border-b border-[#EDF2F5]">
               <span>Terpakai: {formatRupiah(totalSpent)}</span>
               <span>Batas: {formatRupiah(totalLimit)}</span>
             </div>
 
             {!isCollapsed && (
-              <div className="divide-y divide-cashly-border mt-1">
+              <div className="divide-y divide-[#EDF2F5] mt-1">
                 {grpCats.map((cat) => {
                   const spent = spentByCat[cat.id] || 0
                   const limit = budgetByCat[cat.id] || 0
@@ -212,20 +268,18 @@ export const BudgetPage: React.FC = () => {
                   const isEditing = editCatId === cat.id
 
                   return (
-                    <div key={cat.id} className="py-3 flex items-center gap-3">
-                      <span className="text-lg w-8 text-center shrink-0" aria-hidden="true">
-                        {cat.ikon}
-                      </span>
+                    <div key={cat.id} className="py-3.5 flex items-center gap-3">
+                      <CategoryBadgeIcon name={cat.nama} tipe="keluar" size="sm" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-sm text-primary-900 truncate">
+                          <span className="font-heading font-semibold text-[13.5px] text-cashly-ink truncate">
                             {cat.nama}
                           </span>
-                          <span className="font-num text-sm font-bold text-primary-900 shrink-0">
+                          <span className="font-num text-[13px] font-semibold text-cashly-ink shrink-0">
                             {formatRupiah(spent)}
                           </span>
                         </div>
-                        <div className="h-1.5 rounded-full bg-cashly-bg overflow-hidden my-1.5">
+                        <div className="h-1.5 rounded-full bg-[#EDF2F5] overflow-hidden my-1.5">
                           <div
                             className={`h-full rounded-full ${
                               pct >= 100
@@ -244,20 +298,20 @@ export const BudgetPage: React.FC = () => {
                               type="number"
                               value={editLimitVal}
                               onChange={(e) => setEditLimitVal(e.target.value)}
-                              className="w-32 min-h-[40px] px-2.5 rounded-lg border border-primary-400 font-num text-xs"
+                              className="w-32 min-h-[38px] px-2.5 rounded-xl border border-primary-400 font-num text-xs"
                               placeholder="Batas Rp"
                             />
                             <button
                               type="button"
                               onClick={() => saveCategoryBudget(cat.id)}
-                              className="min-h-[40px] px-3 rounded-lg bg-primary-500 text-white text-xs font-semibold"
+                              className="min-h-[38px] px-3 rounded-xl bg-primary-700 text-white text-xs font-semibold"
                             >
                               Simpan
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditCatId(null)}
-                              className="min-h-[40px] px-2 text-xs text-cashly-muted"
+                              className="min-h-[38px] px-2 text-xs text-cashly-muted"
                             >
                               Batal
                             </button>
@@ -270,7 +324,7 @@ export const BudgetPage: React.FC = () => {
                                 setEditCatId(cat.id)
                                 setEditLimitVal(String(limit))
                               }}
-                              className="min-h-[36px] text-primary-500 font-semibold hover:underline"
+                              className="text-primary-700 font-semibold hover:underline py-1"
                             >
                               Ubah batas
                             </button>
@@ -284,7 +338,7 @@ export const BudgetPage: React.FC = () => {
                           setDeleteError('')
                           setPendingDelete(cat)
                         }}
-                        className="min-w-[44px] min-h-[44px] rounded-xl text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center shrink-0 transition-colors"
+                        className="w-9 h-9 rounded-full text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center shrink-0 transition-colors"
                         aria-label={`Hapus kategori ${cat.nama}`}
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -298,7 +352,7 @@ export const BudgetPage: React.FC = () => {
         )
       })}
 
-      <Modal open={ratioModal} title="Atur Proporsi Budget" onClose={() => setRatioModal(false)}>
+      <Modal open={ratioModal} title="Atur Proporsi Anggaran" onClose={() => setRatioModal(false)}>
         <div className="space-y-4">
           {[
             { id: 'r-keb', label: 'Kebutuhan', val: kebutuhan, set: setKebutuhan },
@@ -306,7 +360,7 @@ export const BudgetPage: React.FC = () => {
             { id: 'r-tab', label: 'Tabungan', val: tabungan, set: setTabungan },
           ].map((item) => (
             <div key={item.id} className="flex items-center gap-3">
-              <label htmlFor={item.id} className="text-sm font-semibold text-primary-900 w-24">
+              <label htmlFor={item.id} className="text-sm font-semibold text-cashly-ink w-24">
                 {item.label}
               </label>
               <input
@@ -317,7 +371,7 @@ export const BudgetPage: React.FC = () => {
                 step={5}
                 value={item.val}
                 onChange={(e) => item.set(Number(e.target.value))}
-                className="flex-1 accent-primary-500"
+                className="flex-1 accent-[#055A4B]"
               />
               <span className="font-num font-bold text-sm w-12 text-right">{item.val}%</span>
             </div>
@@ -325,14 +379,17 @@ export const BudgetPage: React.FC = () => {
           <div
             className={`text-xs font-semibold p-2.5 rounded-xl text-center border ${
               totalPersen === 100
-                ? 'bg-emerald-50 border-emerald-200 text-cashly-income'
+                ? 'bg-primary-50 border-primary-200 text-primary-700'
                 : 'bg-red-50 border-red-200 text-cashly-expense'
             }`}
           >
             Total: {totalPersen}% {totalPersen === 100 ? '(sesuai)' : '(harus tepat 100%)'}
           </div>
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+            >
               {formError}
             </div>
           )}
@@ -340,7 +397,7 @@ export const BudgetPage: React.FC = () => {
             type="button"
             onClick={saveRatios}
             disabled={totalPersen !== 100}
-            className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors disabled:opacity-40"
+            className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-40"
           >
             Simpan Proporsi
           </button>
@@ -349,37 +406,23 @@ export const BudgetPage: React.FC = () => {
 
       <Modal open={catModal} title="Tambah Kategori Baru" onClose={() => setCatModal(false)}>
         <form onSubmit={handleAddCategory} className="space-y-3.5">
-          <div className="grid grid-cols-4 gap-2">
-            <div>
-              <label htmlFor="cat-ikon" className="block text-xs font-semibold text-cashly-muted mb-1">
-                Simbol
-              </label>
-              <input
-                id="cat-ikon"
-                type="text"
-                value={newCatIkon}
-                onChange={(e) => setNewCatIkon(e.target.value)}
-                className="w-full min-h-[44px] px-2 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-center text-base"
-              />
-            </div>
-            <div className="col-span-3">
-              <label htmlFor="cat-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
-                Nama kategori
-              </label>
-              <input
-                id="cat-nama"
-                type="text"
-                required
-                placeholder="Contoh: Pendidikan, Olahraga"
-                value={newCatNama}
-                onChange={(e) => setNewCatNama(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-sm"
-              />
-            </div>
+          <div>
+            <label htmlFor="cat-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
+              Nama kategori
+            </label>
+            <input
+              id="cat-nama"
+              type="text"
+              required
+              placeholder="Contoh: Pendidikan, Olahraga"
+              value={newCatNama}
+              onChange={(e) => setNewCatNama(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-700 focus:bg-white"
+            />
           </div>
           <div>
             <label htmlFor="cat-grp" className="block text-xs font-semibold text-cashly-muted mb-1">
-              Kelompok budget
+              Kelompok anggaran
             </label>
             <select
               id="cat-grp"
@@ -393,13 +436,16 @@ export const BudgetPage: React.FC = () => {
             </select>
           </div>
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+            >
               {formError}
             </div>
           )}
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors"
+            className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all"
           >
             Simpan Kategori
           </button>
@@ -411,7 +457,7 @@ export const BudgetPage: React.FC = () => {
         title="Hapus Kategori?"
         description={
           pendingDelete
-            ? `Kategori "${pendingDelete.nama}" dan batas budgetnya akan dihapus. Transaksi lama tetap aman dan menjadi "Lainnya".`
+            ? `Kategori "${pendingDelete.nama}" dan batas anggarannya akan dihapus. Transaksi lama tetap aman dan menjadi "Lainnya".`
             : ''
         }
         confirmLabel="Ya, Hapus"

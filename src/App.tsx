@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CashlyProvider, useCashly } from './context/CashlyContext'
 import { Layout } from './components/Layout'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { CashlyLeafBadge } from './components/BrandMark'
 import { PinLockScreen } from './components/PinLockScreen'
 import { AuthPage } from './pages/AuthPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -23,9 +24,7 @@ const AppRoutes: React.FC = () => {
   if (loading) {
     return (
       <main className="min-h-screen bg-cashly-bg flex flex-col items-center justify-center gap-3" role="status" aria-live="polite">
-        <div className="w-12 h-12 rounded-xl bg-primary-900 flex items-center justify-center text-white font-bold text-xl" aria-hidden="true">
-          C
-        </div>
+        <CashlyLeafBadge size="md" />
         <span className="text-xs font-semibold text-cashly-muted">Memuat data Cashly...</span>
       </main>
     )

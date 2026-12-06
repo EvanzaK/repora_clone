@@ -1,11 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Lock, LockOpen, Plus, ShieldCheck, Trash2, Trophy } from 'lucide-react'
+import {
+  Building2,
+  Coins,
+  Eye,
+  EyeOff,
+  Landmark,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  TrendingUp,
+  Trophy,
+} from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { getPeriodProgress, isDateInPeriod } from '../lib/format'
 import { AssetItem, AssetKind } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PrivacyAmount } from '../components/PrivacyAmount'
+import { HeroMountainWave } from '../components/BrandMark'
 
 const KIND_LABELS: Record<AssetKind, string> = {
   reksadana: 'Reksa Dana',
@@ -23,6 +35,35 @@ const LEVELS = [
   { name: 'Mapan', min: 250_000_000, nextTarget: 1_000_000_000 },
   { name: 'Bebas', min: 1_000_000_000, nextTarget: 5_000_000_000 },
 ]
+
+function AssetKindIcon({ jenis }: { jenis: AssetKind }) {
+  if (jenis === 'emas') {
+    return (
+      <span className="w-10 h-10 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
+        <Coins className="w-[18px] h-[18px]" aria-hidden="true" />
+      </span>
+    )
+  }
+  if (jenis === 'aset_tetap') {
+    return (
+      <span className="w-10 h-10 rounded-full bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
+        <Building2 className="w-[18px] h-[18px]" aria-hidden="true" />
+      </span>
+    )
+  }
+  if (jenis === 'deposito') {
+    return (
+      <span className="w-10 h-10 rounded-full bg-[#F3E8FF] text-[#7C3AED] flex items-center justify-center shrink-0">
+        <Landmark className="w-[18px] h-[18px]" aria-hidden="true" />
+      </span>
+    )
+  }
+  return (
+    <span className="w-10 h-10 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+      <TrendingUp className="w-[18px] h-[18px]" aria-hidden="true" />
+    </span>
+  )
+}
 
 export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvestments = false }) => {
   const {
@@ -128,144 +169,147 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold text-primary-900">
-              {onlyInvestments ? 'Investasi' : 'Aset'}
+            <h1 className="font-heading text-[22px] font-bold text-cashly-ink">
+              {onlyInvestments ? 'Investasi' : 'Aset & Investasi'}
             </h1>
             <button
               type="button"
               onClick={togglePrivacyMode}
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-cashly-muted hover:text-primary-900"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-cashly-muted hover:text-cashly-ink hover:bg-white transition-colors"
               aria-label={privacyMode ? 'Tampilkan nilai aset' : 'Sembunyikan nilai aset'}
             >
               {privacyMode ? (
-                <Lock className="w-4 h-4" aria-hidden="true" />
+                <Eye className="w-[18px] h-[18px]" aria-hidden="true" />
               ) : (
-                <LockOpen className="w-4 h-4" aria-hidden="true" />
+                <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
               )}
             </button>
           </div>
           <p className="text-xs text-cashly-muted">
-            {onlyInvestments ? 'Pantau pertumbuhan portofoliomu.' : 'Tingkatkan kekayaan bersihmu.'}
+            {onlyInvestments ? 'Pantau pertumbuhan portofoliomu.' : 'Pantau kekayaan bersih dan portofoliomu.'}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center transition-colors"
+          className="w-10 h-10 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105 shrink-0"
           aria-label={`Tambah ${onlyInvestments ? 'investasi' : 'aset'}`}
         >
-          <Plus className="w-5 h-5" aria-hidden="true" />
+          <Plus className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Hero Kekayaan Bersih */}
-      <section className="navy-ledger rounded-2xl p-5 text-white space-y-4">
-        <div>
-          <div className="text-xs font-semibold text-primary-100">
-            {onlyInvestments ? 'Total Nilai Investasi' : 'Kekayaan Bersih'}
+      {/* Obsidian-Emerald Net Worth Hero */}
+      <section className="emerald-hero relative overflow-hidden rounded-[22px] p-5 text-white space-y-4">
+        <HeroMountainWave />
+        <div className="relative z-10 space-y-4">
+          <div>
+            <div className="text-xs font-medium text-[#A4D8CA]">
+              {onlyInvestments ? 'Total Nilai Investasi' : 'Kekayaan Bersih'}
+            </div>
+            <div className="font-num text-[28px] font-bold mt-1 min-h-[36px] flex items-center">
+              <PrivacyAmount
+                amount={
+                  onlyInvestments
+                    ? shownAssets.reduce((s, a) => s + a.nilai_kini, 0)
+                    : summary.netWorth
+                }
+                hidden={privacyMode}
+                size="hero"
+              />
+            </div>
           </div>
-          <div className="font-num text-3xl font-bold mt-1 min-h-[36px] flex items-center">
-            <PrivacyAmount
-              amount={
-                onlyInvestments
-                  ? shownAssets.reduce((s, a) => s + a.nilai_kini, 0)
-                  : summary.netWorth
-              }
-              hidden={privacyMode}
-              size="hero"
-            />
-          </div>
+
+          {!onlyInvestments && (
+            <>
+              <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#10B981]/25 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-[#6EE7B7]" aria-hidden="true" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-medium text-[#A4D8CA]">
+                    Ketahanan Dana Likuid
+                  </div>
+                  <div className="font-num text-base font-bold">
+                    {privacyMode ? '••' : summary.runwayMonths.toFixed(1)}{' '}
+                    <span className="text-xs font-normal text-[#CBECE2]">
+                      bulan setara pengeluaran
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-[#6EE7B7]" aria-hidden="true" />
+                    <div>
+                      <div className="text-[11px] text-[#A4D8CA]">Level saat ini</div>
+                      <div className="font-heading font-semibold text-sm">{summary.level.name}</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[11px] text-[#A4D8CA]">Target berikutnya</div>
+                    <div className="font-num text-xs font-semibold text-[#CBECE2]">
+                      <PrivacyAmount amount={summary.level.nextTarget} hidden={privacyMode} size="sm" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[#A4D8CA]">
+                  <span>Progres ke level berikutnya</span>
+                  <span className="font-num font-bold text-white">{summary.progressPct}%</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#10B981]"
+                    style={{ width: `${summary.progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/15">
+                <div>
+                  <div className="text-[11px] text-[#A4D8CA]">Dompet &amp; Akun</div>
+                  <div className="font-num text-sm font-semibold mt-0.5">
+                    <PrivacyAmount amount={summary.walletNet} hidden={privacyMode} size="md" />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-[#A4D8CA]">Aset Likuid</div>
+                  <div className="font-num text-sm font-semibold mt-0.5">
+                    <PrivacyAmount amount={summary.liquidAssets} hidden={privacyMode} size="md" />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-[#A4D8CA]">Aset Tetap</div>
+                  <div className="font-num text-sm font-semibold mt-0.5">
+                    <PrivacyAmount amount={summary.fixedAssets} hidden={privacyMode} size="md" />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-rose-200">Utang Berjalan</div>
+                  <div className="font-num text-sm font-semibold text-rose-200 mt-0.5">
+                    <PrivacyAmount amount={-Math.abs(summary.totalDebt)} hidden={privacyMode} size="md" />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
-
-        {!onlyInvestments && (
-          <>
-            <div className="p-3.5 rounded-xl bg-white/10 border border-white/15 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary-500 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-white" aria-hidden="true" />
-              </div>
-              <div>
-                <div className="text-[11px] font-medium text-primary-100">
-                  Ketahanan Dana Likuid
-                </div>
-                <div className="font-num text-base font-bold">
-                  {privacyMode ? '••' : summary.runwayMonths.toFixed(1)}{' '}
-                  <span className="text-xs font-normal text-primary-100">
-                    bulan setara pengeluaran
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-primary-200" aria-hidden="true" />
-                  <div>
-                    <div className="text-[11px] text-primary-100">Level saat ini</div>
-                    <div className="font-bold text-sm">{summary.level.name}</div>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-[11px] text-primary-100">Target berikutnya</div>
-                  <div className="font-num text-xs font-bold text-primary-100">
-                    <PrivacyAmount amount={summary.level.nextTarget} hidden={privacyMode} size="sm" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-primary-100">
-                <span>Progres ke level berikutnya</span>
-                <span className="font-num font-bold">{summary.progressPct}%</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-primary-300"
-                  style={{ width: `${summary.progressPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/15">
-              <div>
-                <div className="text-[11px] text-primary-100">Dompet & Akun</div>
-                <div className="font-num text-sm font-bold mt-0.5">
-                  <PrivacyAmount amount={summary.walletNet} hidden={privacyMode} size="md" />
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-primary-100">Aset Likuid</div>
-                <div className="font-num text-sm font-bold mt-0.5">
-                  <PrivacyAmount amount={summary.liquidAssets} hidden={privacyMode} size="md" />
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-primary-100">Aset Tetap</div>
-                <div className="font-num text-sm font-bold mt-0.5">
-                  <PrivacyAmount amount={summary.fixedAssets} hidden={privacyMode} size="md" />
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-rose-200">Utang Berjalan</div>
-                <div className="font-num text-sm font-bold text-rose-200 mt-0.5">
-                  <PrivacyAmount amount={-Math.abs(summary.totalDebt)} hidden={privacyMode} size="md" />
-                </div>
-              </div>
-            </div>
-          </>
-        )}
       </section>
 
       {/* Daftar Aset / Portofolio */}
-      <section className="space-y-2.5">
-        <h2 className="text-sm font-bold text-primary-900">
+      <section className="space-y-3">
+        <h2 className="font-heading text-[14px] font-semibold text-cashly-ink px-0.5">
           {onlyInvestments ? 'Portofolio Investasi' : 'Daftar Aset & Investasi'}
         </h2>
         {shownAssets.length === 0 ? (
-          <div className="bg-white rounded-2xl p-7 border border-cashly-border text-center space-y-3">
-            <p className="text-sm font-bold text-primary-900">
+          <div className="cashly-card p-7 text-center space-y-3">
+            <p className="font-heading text-sm font-semibold text-cashly-ink">
               Belum ada {onlyInvestments ? 'portofolio investasi' : 'aset'} tercatat
             </p>
             <p className="text-xs text-cashly-muted">
@@ -274,41 +318,41 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="min-h-[44px] px-4 rounded-xl bg-primary-500 text-white text-xs font-semibold"
+              className="min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold"
             >
               Tambah {onlyInvestments ? 'Investasi' : 'Aset'} Pertama
             </button>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-cashly-border">
+          <div className="cashly-card px-4 py-1 divide-y divide-[#EDF2F5]">
             {shownAssets.map((a) => {
               const pnl = a.nilai_kini - a.nilai_modal
               const pnlPct = a.nilai_modal > 0 ? ((pnl / a.nilai_modal) * 100).toFixed(1) : '0.0'
               return (
-                <div key={a.id} className="p-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-primary-900 truncate">{a.nama}</div>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-primary-50 text-primary-700 border border-primary-200">
-                        {KIND_LABELS[a.jenis]}
-                      </span>
-                      <span className="text-[11px] text-cashly-muted">
-                        {a.likuid ? 'Likuid' : 'Tetap'}
-                      </span>
+                <div key={a.id} className="py-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AssetKindIcon jenis={a.jenis} />
+                    <div className="min-w-0">
+                      <div className="font-heading font-semibold text-[13.5px] text-cashly-ink truncate">
+                        {a.nama}
+                      </div>
+                      <div className="text-[11.5px] text-cashly-muted mt-0.5">
+                        {KIND_LABELS[a.jenis]} · {a.likuid ? 'Likuid' : 'Tetap'}
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <div className="text-right">
-                      <div className="font-num text-sm font-bold text-primary-900">
+                      <div className="font-num text-[13.5px] font-semibold text-cashly-ink">
                         <PrivacyAmount amount={a.nilai_kini} hidden={privacyMode} size="md" />
                       </div>
                       <div
-                        className={`font-num text-xs font-semibold ${
+                        className={`font-num text-[11.5px] font-semibold ${
                           pnl >= 0 ? 'text-cashly-income' : 'text-cashly-expense'
                         }`}
                       >
                         {pnl >= 0 ? '+' : ''}
-                        {pnlPct}% (<PrivacyAmount amount={pnl} hidden={privacyMode} showSign size="sm" />)
+                        {pnlPct}%
                       </div>
                     </div>
                     <button
@@ -317,7 +361,7 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
                         setDeleteError('')
                         setPendingDelete(a)
                       }}
-                      className="min-w-[44px] min-h-[44px] rounded-xl text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
+                      className="w-9 h-9 rounded-full text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
                       aria-label={`Hapus ${a.nama}`}
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -396,25 +440,28 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
             </div>
           </div>
           {jenis !== 'aset_tetap' && (
-            <label className="flex items-center gap-2.5 text-xs text-primary-900 min-h-[44px]">
+            <label className="flex items-center gap-2.5 text-xs text-cashly-ink min-h-[44px]">
               <input
                 type="checkbox"
                 checked={likuid}
                 onChange={(e) => setLikuid(e.target.checked)}
-                className="w-4 h-4 accent-primary-500"
+                className="w-4 h-4 accent-[#055A4B]"
               />
               Termasuk aset likuid (mudah dicairkan)
             </label>
           )}
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+            >
               {formError}
             </div>
           )}
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+            className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-50"
           >
             {saving ? 'Menyimpan...' : `Simpan ${onlyInvestments ? 'Investasi' : 'Aset'}`}
           </button>

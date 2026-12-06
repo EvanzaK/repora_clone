@@ -2,9 +2,6 @@
 @import '@fontsource/plus-jakarta-sans/500.css';
 @import '@fontsource/plus-jakarta-sans/600.css';
 @import '@fontsource/plus-jakarta-sans/700.css';
-@import '@fontsource/space-grotesk/500.css';
-@import '@fontsource/space-grotesk/600.css';
-@import '@fontsource/space-grotesk/700.css';
 
 @tailwind base;
 @tailwind components;
@@ -12,9 +9,9 @@
 
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #f4f7fb;
-    color: #0f2747;
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     overscroll-behavior-y: none;
@@ -22,9 +19,16 @@
   }
 
   body {
-    background-color: #f4f7fb;
+    background-color: #f8fafc;
+    color: #0f172a;
     overscroll-behavior-y: none;
     overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
   }
 
   html.text-scale-kecil {
@@ -37,7 +41,6 @@
     font-size: 17.5px;
   }
 
-  /* R-39: Consistent pointer affordances across all interactive elements */
   a[href],
   button:not(:disabled),
   summary,
@@ -58,7 +61,6 @@
     cursor: not-allowed;
   }
 
-  /* R-03: Prevent native date/select inputs from overflowing narrow grids on iOS Safari and Chrome */
   input[type='date'],
   select {
     min-width: 0;
@@ -66,7 +68,6 @@
     box-sizing: border-box;
   }
 
-  /* Consistent cross-browser full-width date field (fixes iOS Safari shrink/overflow/misalignment) */
   .date-input-field {
     -webkit-appearance: none;
     appearance: none;
@@ -97,7 +98,6 @@
     cursor: pointer;
   }
 
-  /* Prevent forced Safari pinch-zoom when focusing inputs on touch devices (iOS) */
   @media (pointer: coarse) {
     input:not([type='checkbox']):not([type='radio']):not([type='range']),
     select,
@@ -106,14 +106,12 @@
     }
   }
 
-  /* R-32: High-contrast visible keyboard focus indicator */
   :focus-visible {
-    outline: 2px solid #1d5cc4;
+    outline: 2px solid #055a4b;
     outline-offset: 2px;
   }
 }
 
-/* R-39: Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -125,22 +123,51 @@
   }
 }
 
+.font-heading {
+  font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+}
+
 .font-num {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Poppins', 'Inter', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-/* Identity motif (R-01): Restrained navy ledger surface, zero decorative radial orbs */
+/* Cashly v2 Signature Surfaces — Obsidian Emerald */
+.emerald-hero,
 .navy-ledger {
-  background: linear-gradient(155deg, #0f2747 0%, #1b437a 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, #013233 0%, #023938 52%, #08574a 100%);
+  box-shadow: 0 12px 28px -6px rgba(1, 50, 51, 0.28);
 }
 
-/* Tactile press feedback for smooth native-like touch interaction */
+.emerald-cta {
+  background: linear-gradient(90deg, #023938 0%, #08574a 100%);
+  box-shadow: 0 6px 16px -4px rgba(1, 50, 51, 0.28);
+}
+
+.emerald-cta:hover:not(:disabled) {
+  background: linear-gradient(90deg, #013233 0%, #055a4b 100%);
+}
+
+.emerald-vault {
+  background: linear-gradient(155deg, #06534b 0%, #034e47 50%, #043232 100%);
+}
+
+.emerald-fab {
+  background: linear-gradient(135deg, #013233 0%, #08574a 100%);
+  box-shadow: 0 6px 16px rgba(1, 50, 51, 0.32);
+}
+
+.cashly-card {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #edf2f5;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled),
   a[href] {
-    transition-property: color, background-color, border-color, opacity, transform;
+    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
     transition-duration: 140ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -166,8 +193,8 @@
 }
 
 .ai-chat-shell {
-  height: calc(100dvh - 11.25rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  min-height: 24rem;
+  height: calc(100dvh - 10.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  min-height: 26rem;
 }
 
 .no-scrollbar::-webkit-scrollbar {

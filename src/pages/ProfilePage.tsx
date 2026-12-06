@@ -580,7 +580,7 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="space-y-4 pb-8">
       {/* Page Title */}
-      <h1 className="text-2xl font-bold text-primary-900">Profil &amp; Pengaturan</h1>
+      <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Profil</h1>
 
       {/* Compact Toast Feedback */}
       {feedbackBanner && (
@@ -596,21 +596,23 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Navy Profile Identity Card */}
-      <section className="navy-ledger rounded-2xl p-4 text-white flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-white/15 border border-white/15 flex items-center justify-center font-bold text-base shrink-0">
+      {/* Cashly v2 Clean Profile Identity Card */}
+      <section className="cashly-card p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#023938] to-[#08574A] text-white flex items-center justify-center font-heading font-bold text-base shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-base leading-tight truncate">{profile.nama}</div>
-            <div className="text-xs text-primary-100 truncate mt-0.5">{profile.email}</div>
+            <div className="font-heading font-semibold text-base text-cashly-ink leading-tight truncate">
+              {profile.nama}
+            </div>
+            <div className="text-xs text-cashly-muted truncate mt-0.5">{profile.email}</div>
           </div>
         </div>
         <button
           type="button"
           onClick={() => openSheet('name')}
-          className="min-h-[38px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold text-white shrink-0 transition-colors"
+          className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 shrink-0 transition-colors"
         >
           Ubah
         </button>
@@ -621,7 +623,7 @@ export const ProfilePage: React.FC = () => {
         <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
           Keuangan
         </h2>
-        <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-[#EDF2F8] overflow-hidden">
+        <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
           <button
             type="button"
             onClick={() => openSheet('period')}
@@ -711,7 +713,7 @@ export const ProfilePage: React.FC = () => {
         <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
           AI Assistant
         </h2>
-        <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-[#EDF2F8] overflow-hidden">
+        <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
           <button
             type="button"
             onClick={() => openSheet('wallet')}
@@ -787,7 +789,7 @@ export const ProfilePage: React.FC = () => {
         <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
           Notifikasi &amp; Tampilan
         </h2>
-        <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-[#EDF2F8] overflow-hidden">
+        <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
           <button
             type="button"
             onClick={() => openSheet('notifications')}
@@ -878,7 +880,7 @@ export const ProfilePage: React.FC = () => {
         <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
           Keamanan
         </h2>
-        <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-[#EDF2F8] overflow-hidden">
+        <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
           <button
             type="button"
             onClick={() => openSheet('pin')}
@@ -950,7 +952,7 @@ export const ProfilePage: React.FC = () => {
         <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
           Data &amp; Akun
         </h2>
-        <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-[#EDF2F8] overflow-hidden">
+        <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
           <button
             type="button"
             onClick={() => {
@@ -1102,7 +1104,7 @@ export const ProfilePage: React.FC = () => {
         <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
           Bantuan
         </h2>
-        <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-[#EDF2F8] overflow-hidden">
+        <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
           <button
             type="button"
             onClick={() => openSheet('feedback')}
@@ -1152,37 +1154,27 @@ export const ProfilePage: React.FC = () => {
                 <Info className="w-4 h-4" />
               </span>
               <span className="text-sm font-semibold text-primary-900 truncate">
-                Tentang Cashly.
+                Tentang Cashly
               </span>
             </span>
             <span className="flex items-center gap-1 shrink-0">
-              <span className="font-num text-xs font-semibold text-primary-500">v1.0</span>
+              <span className="font-num text-xs font-semibold text-primary-700">v2.0</span>
               <ChevronRight className="w-4 h-4 text-[#8FA0B5]" aria-hidden="true" />
             </span>
           </button>
         </div>
       </section>
 
-      {/* STANDALONE LOGOUT CARD */}
-      <section>
-        <div className="bg-white rounded-2xl border border-cashly-border overflow-hidden">
-          <button
-            type="button"
-            onClick={() => openSheet('logout')}
-            className="w-full min-h-[52px] px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-red-50/60 active:bg-red-50 text-left transition-colors"
-          >
-            <span className="flex items-center gap-3 min-w-0">
-              <span
-                className="w-8 h-8 rounded-[9px] bg-red-50 text-cashly-expense flex items-center justify-center shrink-0"
-                aria-hidden="true"
-              >
-                <LogOut className="w-4 h-4" />
-              </span>
-              <span className="text-sm font-semibold text-cashly-expense truncate">Keluar Akun</span>
-            </span>
-            <ChevronRight className="w-4 h-4 text-[#8FA0B5] shrink-0" aria-hidden="true" />
-          </button>
-        </div>
+      {/* STANDALONE SOFT ROSE LOGOUT BUTTON matching 13 - Profil v2 */}
+      <section className="pt-1">
+        <button
+          type="button"
+          onClick={() => openSheet('logout')}
+          className="w-full h-[50px] rounded-2xl bg-[#FEE2E2]/80 hover:bg-[#FEE2E2] active:bg-[#FECACA] text-cashly-expense font-heading font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+        >
+          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <span>Keluar</span>
+        </button>
       </section>
 
       {/* ==================== MODALS ==================== */}

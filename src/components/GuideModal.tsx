@@ -39,7 +39,7 @@ export const GuideModal: React.FC<{ open: boolean; onClose: () => void }> = ({ o
       <button
         type="button"
         onClick={onClose}
-        className="mt-5 w-full min-h-[44px] rounded-xl bg-primary-900 hover:bg-primary-800 text-white font-semibold text-sm transition-colors"
+        className="mt-5 w-full min-h-[46px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all"
       >
         Tutup Panduan
       </button>

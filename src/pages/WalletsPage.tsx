@@ -1,23 +1,20 @@
 import React, { useState } from 'react'
-import {
-  Lock,
-  LockOpen,
-  Pencil,
-  Plus,
-  Repeat,
-  Trash2,
-} from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { Wallet, WalletType } from '../types'
+import { Transaction, Wallet, WalletType } from '../types'
 import { ManualTxModal } from '../components/ManualTxModal'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PrivacyAmount } from '../components/PrivacyAmount'
+import { TransactionDetailModal } from '../components/TransactionDetailModal'
+import { CategoryBadgeIcon, WalletBadgeIcon } from '../components/BrandMark'
+import { formatDateShortLabel, formatRupiah } from '../lib/format'
 
 const TYPE_LABELS: Record<WalletType, string> = {
   bank: 'Bank',
   ewallet: 'E-Wallet',
-  tunai: 'Tunai',
+  tunai: 'Kas fisik',
   kartu_kredit: 'Kartu Kredit',
 }
 
@@ -25,6 +22,8 @@ export const WalletsPage: React.FC = () => {
   const {
     wallets,
     walletBalances,
+    transactions,
+    categories,
     profile,
     privacyMode,
     togglePrivacyMode,
@@ -37,6 +36,7 @@ export const WalletsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false)
   const [transferOpen, setTransferOpen] = useState(false)
   const [editing, setEditing] = useState<Wallet | null>(null)
+  const [detailTx, setDetailTx] = useState<Transaction | null>(null)
 
   const [nama, setNama] = useState('')
   const [tipe, setTipe] = useState<WalletType>('bank')
@@ -51,9 +51,7 @@ export const WalletsPage: React.FC = () => {
 
   const savingsWallets = wallets.filter((w) => w.tipe !== 'kartu_kredit')
   const creditWallets = wallets.filter((w) => w.tipe === 'kartu_kredit')
-
-  const totalSavings = savingsWallets.reduce((s, w) => s + (walletBalances[w.id] || 0), 0)
-  const totalCredit = creditWallets.reduce((s, w) => s + (walletBalances[w.id] || 0), 0)
+  const recentWalletTx = transactions.slice(0, 3)
 
   const openAdd = () => {
     setEditing(null)
@@ -61,7 +59,7 @@ export const WalletsPage: React.FC = () => {
     setTipe('bank')
     setSaldoAwal('0')
     setParentId('')
-    setIkon('🏦')
+    setIkon('Rp')
     setSaveError('')
     setModalOpen(true)
   }
@@ -103,7 +101,7 @@ export const WalletsPage: React.FC = () => {
           saldo_awal: tipe === 'kartu_kredit' && num > 0 ? -num : num,
           parent_id: parentId || null,
           ikon,
-          warna: tipe === 'kartu_kredit' ? '#0F2747' : '#1D5CC4',
+          warna: tipe === 'kartu_kredit' ? '#023938' : '#055A4B',
         })
       }
       setModalOpen(false)
@@ -116,136 +114,116 @@ export const WalletsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold text-primary-900">Dompet</h1>
-            <button
-              type="button"
-              onClick={togglePrivacyMode}
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-cashly-muted hover:text-primary-900"
-              aria-label={privacyMode ? 'Tampilkan saldo dompet' : 'Sembunyikan saldo dompet'}
-            >
-              {privacyMode ? (
-                <Lock className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <LockOpen className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-          <p className="text-xs text-cashly-muted">Atur semua sumber uang dan kantong tabunganmu.</p>
+      {/* Header: Dompet + Privacy Eye | Transfer Mint Pill + Deep Emerald '+' Circle */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Dompet</h1>
+          <button
+            type="button"
+            onClick={togglePrivacyMode}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-cashly-muted hover:text-cashly-ink hover:bg-white transition-colors"
+            aria-label={privacyMode ? 'Tampilkan saldo dompet' : 'Sembunyikan saldo dompet'}
+          >
+            {privacyMode ? (
+              <Eye className="w-[18px] h-[18px]" aria-hidden="true" />
+            ) : (
+              <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setTransferOpen(true)}
-            className="min-h-[44px] px-3 rounded-xl bg-white text-primary-700 font-semibold text-xs flex items-center gap-1.5 border border-cashly-border hover:bg-primary-50 transition-colors"
+            className="h-9 px-4 rounded-full bg-primary-100 hover:bg-primary-200/70 text-primary-700 font-heading font-semibold text-xs transition-colors"
           >
-            <Repeat className="w-4 h-4" aria-hidden="true" />
             Transfer
           </button>
           <button
             type="button"
             onClick={openAdd}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center transition-colors"
+            className="w-9 h-9 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105"
             aria-label="Tambah dompet baru"
           >
-            <Plus className="w-5 h-5" aria-hidden="true" />
+            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Saldo & Tabungan */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-cashly-muted">
-            Saldo & Tabungan
-          </h2>
-          <span className="font-num text-sm font-bold text-primary-700">
-            <PrivacyAmount amount={totalSavings} hidden={privacyMode} size="md" />
-          </span>
-        </div>
+      {/* Section 1: Daftar Dompet (2x2 clean grid, ZERO combined total) */}
+      <section className="space-y-3">
+        <h2 className="font-heading text-[14px] font-semibold text-cashly-ink px-0.5">
+          Daftar Dompet
+        </h2>
 
         {savingsWallets.length === 0 ? (
-          <div className="bg-white rounded-2xl p-6 border border-cashly-border text-center space-y-2.5">
-            <p className="text-sm font-semibold text-primary-900">Belum ada dompet tercatat</p>
+          <div className="cashly-card p-6 text-center space-y-2.5">
+            <p className="font-heading text-sm font-semibold text-cashly-ink">
+              Belum ada dompet tercatat
+            </p>
             <p className="text-xs text-cashly-muted">
               Tambahkan rekening bank, e-wallet, atau kas tunai untuk mulai mencatat.
             </p>
             <button
               type="button"
               onClick={openAdd}
-              className="min-h-[44px] px-4 rounded-xl bg-primary-500 text-white text-xs font-semibold"
+              className="min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold"
             >
               Tambah Dompet Pertama
             </button>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-cashly-border">
+          <div className="grid grid-cols-2 gap-3.5">
             {savingsWallets.map((w) => {
               const bal = walletBalances[w.id] || 0
               const isDefault = profile.dompet_default_id === w.id
               const parent = w.parent_id ? wallets.find((p) => p.id === w.parent_id) : null
+              const subtitle = parent
+                ? `Kantong ${parent.nama}`
+                : isDefault
+                  ? 'Utama'
+                  : TYPE_LABELS[w.tipe]
               return (
-                <div key={w.id} className="p-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-xl bg-cashly-bg border border-cashly-border flex items-center justify-center text-lg shrink-0"
-                      aria-hidden="true"
-                    >
-                      {w.ikon}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-sm text-primary-900 truncate">{w.nama}</span>
-                        {isDefault && (
-                          <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-primary-100 text-primary-700">
-                            Default AI
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-cashly-muted">
-                        {TYPE_LABELS[w.tipe]}
-                        {parent ? ` / Kantong ${parent.nama}` : ''}
-                      </div>
-                    </div>
-                  </div>
+                <article
+                  key={w.id}
+                  className="cashly-card p-4 relative flex flex-col items-center text-center"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openEdit(w)}
+                    className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full text-cashly-muted hover:text-cashly-ink hover:bg-cashly-bg flex items-center justify-center transition-colors"
+                    aria-label={`Ubah dompet ${w.nama}`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-num text-sm font-bold text-primary-900">
-                      <PrivacyAmount amount={bal} hidden={privacyMode} size="md" />
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(w)}
-                      className="min-w-[44px] min-h-[44px] rounded-xl text-cashly-muted hover:text-primary-900 hover:bg-cashly-bg flex items-center justify-center transition-colors"
-                      aria-label={`Ubah dompet ${w.nama}`}
-                    >
-                      <Pencil className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                  <WalletBadgeIcon tipe={w.tipe} nama={w.nama} size="md" />
+
+                  <h3 className="mt-2.5 font-heading font-semibold text-[13.5px] text-cashly-ink truncate max-w-full">
+                    {w.nama}
+                  </h3>
+                  <p className="text-[11px] text-cashly-muted truncate max-w-full mt-0.5">
+                    {subtitle}
+                  </p>
+                  <div className="mt-1.5 font-num text-[13px] font-semibold text-primary-700">
+                    <PrivacyAmount amount={bal} hidden={privacyMode} size="md" />
                   </div>
-                </div>
+                </article>
               )
             })}
           </div>
         )}
       </section>
 
-      {/* Kartu Kredit & Cicilan */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-cashly-muted">
-            Kartu Kredit & Cicilan
-          </h2>
-          <span className="font-num text-sm font-bold text-cashly-expense">
-            <PrivacyAmount amount={totalCredit} hidden={privacyMode} size="md" />
-          </span>
-        </div>
+      {/* Section 2: Kartu Kredit & Liabilitas (individual cards, ZERO combined total) */}
+      <section className="space-y-3">
+        <h2 className="font-heading text-[14px] font-semibold text-cashly-ink px-0.5">
+          Kartu Kredit &amp; Liabilitas
+        </h2>
 
         {creditWallets.length === 0 ? (
-          <div className="bg-white rounded-2xl p-5 border border-dashed border-cashly-border text-xs text-cashly-muted text-center">
+          <div className="cashly-card p-5 border-dashed text-xs text-cashly-muted text-center">
             Tidak ada kartu kredit terdaftar. Tambah kartu jika ingin memantau tagihan bulanan.
           </div>
         ) : (
@@ -255,31 +233,28 @@ export const WalletsPage: React.FC = () => {
               return (
                 <div
                   key={w.id}
-                  className="bg-primary-900 rounded-2xl p-4 text-white flex items-center justify-between gap-3"
+                  className="cashly-card p-4 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-lg shrink-0"
-                      aria-hidden="true"
-                    >
-                      {w.ikon}
-                    </div>
+                    <WalletBadgeIcon tipe="kartu_kredit" nama={w.nama} size="md" />
                     <div className="min-w-0">
-                      <div className="font-bold text-sm truncate">{w.nama}</div>
-                      <div className="text-xs text-primary-100">Kartu Kredit (Liabilitas)</div>
+                      <div className="font-heading font-semibold text-[13.5px] text-cashly-ink truncate">
+                        {w.nama}
+                      </div>
+                      <div className="text-[11.5px] text-cashly-muted">Tagihan berjalan</div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-num text-sm font-bold">
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="font-num text-[13.5px] font-semibold text-cashly-expense">
                       <PrivacyAmount amount={bal} hidden={privacyMode} size="md" />
                     </span>
                     <button
                       type="button"
                       onClick={() => openEdit(w)}
-                      className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                      className="w-9 h-9 rounded-full text-cashly-muted hover:text-cashly-ink hover:bg-cashly-bg flex items-center justify-center transition-colors"
                       aria-label={`Ubah kartu ${w.nama}`}
                     >
-                      <Pencil className="w-4 h-4" aria-hidden="true" />
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -289,39 +264,93 @@ export const WalletsPage: React.FC = () => {
         )}
       </section>
 
+      {/* Section 3: Riwayat Singkat */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="font-heading text-[14px] font-semibold text-cashly-ink">
+            Riwayat Singkat
+          </h2>
+          <Link
+            to="/transaksi"
+            className="text-xs font-semibold text-primary-700 hover:text-primary-900 hover:underline"
+          >
+            Lihat Semua
+          </Link>
+        </div>
+
+        <div className="cashly-card px-4 py-1">
+          {recentWalletTx.length === 0 ? (
+            <p className="py-5 text-xs text-cashly-muted text-center">
+              Belum ada aktivitas dompet tercatat.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#EDF2F5]">
+              {recentWalletTx.map((tx) => {
+                const cat = categories.find((c) => c.id === tx.category_id)
+                const wal = wallets.find((w) => w.id === tx.wallet_id)
+                const walTo = tx.wallet_tujuan_id
+                  ? wallets.find((w) => w.id === tx.wallet_tujuan_id)
+                  : null
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => setDetailTx(tx)}
+                    className="w-full flex items-start justify-between gap-3 py-3.5 text-left hover:bg-[#F8FAFC]/80 -mx-1 px-1 rounded-xl transition-colors"
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <CategoryBadgeIcon name={cat?.nama || tx.judul} tipe={tx.tipe} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-heading font-semibold text-[13.5px] text-cashly-ink leading-snug break-words">
+                          {tx.judul}
+                        </div>
+                        <div className="text-[11.5px] text-cashly-muted leading-snug break-words mt-0.5">
+                          {formatDateShortLabel(tx.tanggal)} ·{' '}
+                          {tx.tipe === 'transfer'
+                            ? `${wal?.nama || 'Dompet'} ke ${walTo?.nama || 'Dompet'}`
+                            : wal?.nama || 'Dompet'}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`font-num text-[13.5px] font-semibold shrink-0 pt-0.5 ${
+                        tx.tipe === 'masuk'
+                          ? 'text-cashly-income'
+                          : tx.tipe === 'keluar'
+                            ? 'text-cashly-expense'
+                            : 'text-cashly-ink'
+                      }`}
+                    >
+                      {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
+                      {formatRupiah(tx.nominal)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
       <Modal
         open={modalOpen}
         title={editing ? 'Ubah Dompet' : 'Tambah Dompet atau Kantong'}
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="space-y-3.5">
-          <div className="grid grid-cols-4 gap-2">
-            <div>
-              <label htmlFor="w-ikon" className="block text-xs font-semibold text-cashly-muted mb-1">
-                Simbol
-              </label>
-              <input
-                id="w-ikon"
-                type="text"
-                value={ikon}
-                onChange={(e) => setIkon(e.target.value)}
-                className="w-full min-h-[44px] px-2 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-center text-base"
-              />
-            </div>
-            <div className="col-span-3">
-              <label htmlFor="w-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
-                Nama dompet
-              </label>
-              <input
-                id="w-nama"
-                type="text"
-                required
-                placeholder="Contoh: BCA, GoPay, Dana Darurat"
-                value={nama}
-                onChange={(e) => setNama(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
-              />
-            </div>
+          <div>
+            <label htmlFor="w-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
+              Nama dompet
+            </label>
+            <input
+              id="w-nama"
+              type="text"
+              required
+              placeholder="Contoh: Bank BCA, GoPay, Dana Darurat"
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-700 focus:bg-white"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -392,7 +421,7 @@ export const WalletsPage: React.FC = () => {
                     setSaveError(err instanceof Error ? err.message : 'Gagal mengatur dompet default.')
                   }
                 }}
-                className="min-h-[44px] text-xs font-semibold text-primary-500 hover:underline"
+                className="min-h-[44px] text-xs font-semibold text-primary-700 hover:underline"
               >
                 Jadikan dompet default AI
               </button>
@@ -411,7 +440,10 @@ export const WalletsPage: React.FC = () => {
           )}
 
           {saveError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+            >
               Gagal menyimpan: {saveError}
             </div>
           )}
@@ -419,7 +451,7 @@ export const WalletsPage: React.FC = () => {
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+            className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-50"
           >
             {saving ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Dompet'}
           </button>
@@ -430,6 +462,13 @@ export const WalletsPage: React.FC = () => {
         open={transferOpen}
         initialType="transfer"
         onClose={() => setTransferOpen(false)}
+      />
+
+      <TransactionDetailModal
+        tx={detailTx}
+        wallets={wallets}
+        categories={categories}
+        onClose={() => setDetailTx(null)}
       />
 
       <ConfirmDialog

@@ -297,7 +297,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
         <button
           type="submit"
           disabled={saving}
-          className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 active:bg-primary-700 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+          className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-50"
         >
           {saving ? 'Menyimpan...' : 'Simpan Transaksi'}
         </button>

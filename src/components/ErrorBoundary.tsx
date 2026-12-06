@@ -1,4 +1,5 @@
 import React from 'react'
+import { CashlyLeafBadge } from './BrandMark'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -26,14 +27,9 @@ export class ErrorBoundary extends React.Component<
       return (
         <main className="min-h-screen bg-cashly-bg flex items-center justify-center px-4">
           <section className="w-full max-w-md bg-white rounded-2xl p-6 border border-cashly-border text-center space-y-4">
-            <div
-              className="w-12 h-12 rounded-xl bg-primary-900 text-white font-bold text-xl flex items-center justify-center mx-auto"
-              aria-hidden="true"
-            >
-              C
-            </div>
+            <CashlyLeafBadge size="md" className="mx-auto" />
             <div className="space-y-1">
-              <h1 className="text-lg font-bold text-primary-900">Terjadi Kendala Tampilan</h1>
+              <h1 className="font-heading text-lg font-bold text-cashly-ink">Terjadi Kendala Tampilan</h1>
               <p className="text-xs text-cashly-muted leading-relaxed">
                 Maaf, halaman mengalami gangguan sementara. Data keuanganmu tetap aman tersimpan.
               </p>
@@ -41,7 +37,7 @@ export class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors"
+              className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all"
             >
               Muat Ulang Cashly
             </button>

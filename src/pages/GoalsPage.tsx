@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Calendar, Lock, LockOpen, Plus, Trash2 } from 'lucide-react'
+import { Calendar, Eye, EyeOff, Plus, Target, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { formatDateReadable } from '../lib/format'
 import { Goal } from '../types'
@@ -11,7 +11,6 @@ export const GoalsPage: React.FC = () => {
   const { goals, privacyMode, togglePrivacyMode, addGoal, updateGoal, deleteGoal } = useCashly()
   const [modalOpen, setModalOpen] = useState(false)
   const [nama, setNama] = useState('')
-  const [ikon, setIkon] = useState('🎯')
   const [target, setTarget] = useState('')
   const [terkumpul, setTerkumpul] = useState('0')
   const [tanggalTarget, setTanggalTarget] = useState('2028-12-31')
@@ -36,7 +35,7 @@ export const GoalsPage: React.FC = () => {
     try {
       await addGoal({
         nama: nama.trim(),
-        ikon: ikon || '🎯',
+        ikon: 'Rp',
         target: tNum,
         terkumpul: kNum,
         tanggal_target: tanggalTarget,
@@ -67,45 +66,47 @@ export const GoalsPage: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold text-primary-900">Goals</h1>
+            <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Goals</h1>
             <button
               type="button"
               onClick={togglePrivacyMode}
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-cashly-muted hover:text-primary-900"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-cashly-muted hover:text-cashly-ink hover:bg-white transition-colors"
               aria-label={privacyMode ? 'Tampilkan nominal goal' : 'Sembunyikan nominal goal'}
             >
               {privacyMode ? (
-                <Lock className="w-4 h-4" aria-hidden="true" />
+                <Eye className="w-[18px] h-[18px]" aria-hidden="true" />
               ) : (
-                <LockOpen className="w-4 h-4" aria-hidden="true" />
+                <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
               )}
             </button>
           </div>
-          <p className="text-xs text-cashly-muted">Mimpi besar, mulai dari recehan.</p>
+          <p className="text-xs text-cashly-muted">Target tabungan dan rencana jangka panjangmu</p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center transition-colors"
+          className="w-10 h-10 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105"
           aria-label="Buat goal baru"
         >
-          <Plus className="w-5 h-5" aria-hidden="true" />
+          <Plus className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
         </button>
       </div>
 
       {goals.length === 0 ? (
-        <div className="bg-white rounded-2xl p-7 border border-cashly-border text-center space-y-3">
-          <p className="text-sm font-bold text-primary-900">Belum ada goal tabungan</p>
+        <div className="cashly-card p-7 text-center space-y-3">
+          <p className="font-heading text-sm font-semibold text-cashly-ink">
+            Belum ada goal tabungan
+          </p>
           <p className="text-xs text-cashly-muted">
             Buat target dana darurat, liburan, atau DP rumah untuk melihat kebutuhan nabung per bulan.
           </p>
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="min-h-[44px] px-4 rounded-xl bg-primary-500 text-white text-xs font-semibold"
+            className="min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold"
           >
             Buat Goal Pertama
           </button>
@@ -126,20 +127,16 @@ export const GoalsPage: React.FC = () => {
             const monthlyRec = Math.ceil(remaining / monthsLeft)
 
             return (
-              <article
-                key={g.id}
-                className="bg-white rounded-2xl p-5 border border-cashly-border space-y-4"
-              >
+              <article key={g.id} className="cashly-card p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <div
-                      className="w-11 h-11 rounded-xl bg-cashly-bg border border-cashly-border flex items-center justify-center text-xl shrink-0"
-                      aria-hidden="true"
-                    >
-                      {g.ikon}
-                    </div>
+                    <span className="w-11 h-11 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+                      <Target className="w-5 h-5" aria-hidden="true" />
+                    </span>
                     <div>
-                      <h2 className="font-bold text-base text-primary-900">{g.nama}</h2>
+                      <h2 className="font-heading font-semibold text-[15px] text-cashly-ink">
+                        {g.nama}
+                      </h2>
                       <div className="flex items-center gap-1 text-xs text-cashly-muted mt-0.5">
                         <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Target {formatDateReadable(g.tanggal_target)}</span>
@@ -152,7 +149,7 @@ export const GoalsPage: React.FC = () => {
                       setDeleteError('')
                       setPendingDelete(g)
                     }}
-                    className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
+                    className="w-9 h-9 -mr-1.5 -mt-1 rounded-full text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
                     aria-label={`Hapus goal ${g.nama}`}
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -162,25 +159,25 @@ export const GoalsPage: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
                     <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
-                      <circle cx="32" cy="32" r="26" fill="none" stroke="#DCE9FA" strokeWidth="6" />
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E8F7F2" strokeWidth="6" />
                       <circle
                         cx="32"
                         cy="32"
                         r="26"
                         fill="none"
-                        stroke="#1D5CC4"
+                        stroke="#055A4B"
                         strokeWidth="6"
                         strokeLinecap="round"
                         strokeDasharray={2 * Math.PI * 26}
                         strokeDashoffset={2 * Math.PI * 26 * (1 - pct / 100)}
                       />
                     </svg>
-                    <span className="absolute font-num text-xs font-bold text-primary-900">
+                    <span className="absolute font-num text-xs font-bold text-cashly-ink">
                       {pct}%
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-num text-lg font-bold text-primary-900 truncate">
+                    <div className="font-num text-lg font-bold text-cashly-ink truncate">
                       <PrivacyAmount amount={g.terkumpul} hidden={privacyMode} size="lg" />
                     </div>
                     <div className="font-num text-xs text-cashly-muted flex items-center gap-1">
@@ -188,7 +185,7 @@ export const GoalsPage: React.FC = () => {
                       <PrivacyAmount amount={g.target} hidden={privacyMode} size="sm" />
                     </div>
                     {remaining > 0 && (
-                      <div className="text-xs text-primary-700 font-medium mt-1 flex items-center gap-1 flex-wrap">
+                      <div className="text-xs text-primary-700 font-medium mt-1.5 flex items-center gap-1 flex-wrap">
                         <span>Perlu sisihkan</span>
                         <PrivacyAmount amount={monthlyRec} hidden={privacyMode} size="sm" />
                         <span>/bulan</span>
@@ -198,38 +195,38 @@ export const GoalsPage: React.FC = () => {
                 </div>
 
                 {topupGoalId === g.id ? (
-                  <div className="flex items-center gap-2 pt-3 border-t border-cashly-border">
+                  <div className="flex items-center gap-2 pt-3 border-t border-[#EDF2F5]">
                     <input
                       aria-label={`Nominal tambahan untuk ${g.nama}`}
                       type="number"
                       placeholder="Nominal tambah (Rp)"
                       value={topupAmount}
                       onChange={(e) => setTopupAmount(e.target.value)}
-                      className="flex-1 min-h-[44px] px-3 rounded-xl border border-primary-300 font-num text-xs"
+                      className="flex-1 min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => handleTopup(g.id)}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-primary-500 text-white text-xs font-semibold"
+                      className="min-h-[42px] px-3.5 rounded-xl bg-primary-700 text-white text-xs font-semibold"
                     >
                       Simpan
                     </button>
                     <button
                       type="button"
                       onClick={() => setTopupGoalId(null)}
-                      className="min-h-[44px] px-2 text-xs text-cashly-muted"
+                      className="min-h-[42px] px-2 text-xs text-cashly-muted"
                     >
                       Batal
                     </button>
                   </div>
                 ) : (
-                  <div className="pt-2 border-t border-cashly-border flex justify-end">
+                  <div className="pt-3 border-t border-[#EDF2F5] flex justify-end">
                     <button
                       type="button"
                       onClick={() => setTopupGoalId(g.id)}
-                      className="min-h-[44px] px-2 text-xs font-semibold text-primary-500 hover:underline"
+                      className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 transition-colors"
                     >
-                      + Tambah Tabungan Goal
+                      + Tambah Tabungan
                     </button>
                   </div>
                 )}
@@ -241,33 +238,19 @@ export const GoalsPage: React.FC = () => {
 
       <Modal open={modalOpen} title="Buat Goal Baru" onClose={() => setModalOpen(false)}>
         <form onSubmit={handleAdd} className="space-y-3.5">
-          <div className="grid grid-cols-4 gap-2.5">
-            <div className="min-w-0">
-              <label htmlFor="g-ikon" className="block text-xs font-semibold text-cashly-muted mb-1">
-                Simbol
-              </label>
-              <input
-                id="g-ikon"
-                type="text"
-                value={ikon}
-                onChange={(e) => setIkon(e.target.value)}
-                className="w-full h-[44px] px-2 rounded-xl border border-cashly-border bg-cashly-bg text-center text-base focus:border-primary-500 focus:bg-white"
-              />
-            </div>
-            <div className="col-span-3 min-w-0">
-              <label htmlFor="g-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
-                Nama goal
-              </label>
-              <input
-                id="g-nama"
-                type="text"
-                required
-                placeholder="Contoh: Dana Darurat"
-                value={nama}
-                onChange={(e) => setNama(e.target.value)}
-                className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-500 focus:bg-white"
-              />
-            </div>
+          <div>
+            <label htmlFor="g-nama" className="block text-xs font-semibold text-cashly-muted mb-1">
+              Nama goal
+            </label>
+            <input
+              id="g-nama"
+              type="text"
+              required
+              placeholder="Contoh: Dana Darurat, Liburan Bali"
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg text-sm focus:border-primary-700 focus:bg-white"
+            />
           </div>
           <div>
             <label htmlFor="g-target" className="block text-xs font-semibold text-cashly-muted mb-1">
@@ -280,7 +263,7 @@ export const GoalsPage: React.FC = () => {
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               placeholder="50000000"
-              className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold text-sm focus:border-primary-500 focus:bg-white"
+              className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold text-sm focus:border-primary-700 focus:bg-white"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -293,7 +276,7 @@ export const GoalsPage: React.FC = () => {
                 type="number"
                 value={terkumpul}
                 onChange={(e) => setTerkumpul(e.target.value)}
-                className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm focus:border-primary-500 focus:bg-white"
+                className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm focus:border-primary-700 focus:bg-white"
               />
             </div>
             <div className="min-w-0">
@@ -306,7 +289,7 @@ export const GoalsPage: React.FC = () => {
                   type="date"
                   value={tanggalTarget}
                   onChange={(e) => setTanggalTarget(e.target.value)}
-                  className="date-input-field pl-3.5 pr-10 rounded-xl border border-cashly-border bg-cashly-bg text-sm text-primary-900 focus:border-primary-500 focus:bg-white"
+                  className="date-input-field pl-3.5 pr-10 rounded-xl border border-cashly-border bg-cashly-bg text-sm text-cashly-ink focus:border-primary-700 focus:bg-white"
                 />
                 <Calendar
                   className="w-4 h-4 text-cashly-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -316,14 +299,17 @@ export const GoalsPage: React.FC = () => {
             </div>
           </div>
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+            >
               {formError}
             </div>
           )}
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+            className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-50"
           >
             {saving ? 'Menyimpan...' : 'Simpan Goal'}
           </button>

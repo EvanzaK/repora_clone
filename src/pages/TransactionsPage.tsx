@@ -1,5 +1,21 @@
 import React, { useMemo, useState } from 'react'
-import { ChevronDown, Download, Plus, Search, Trash2 } from 'lucide-react'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  BarChart2,
+  ChevronDown,
+  Download,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react'
+import {
+  Area,
+  AreaChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+} from 'recharts'
 import { useCashly } from '../context/CashlyContext'
 import {
   formatDateHeading,
@@ -11,7 +27,16 @@ import {
 } from '../lib/format'
 import { ManualTxModal } from '../components/ManualTxModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { TransactionDetailModal } from '../components/TransactionDetailModal'
+import { CategoryBadgeIcon } from '../components/BrandMark'
 import { Transaction } from '../types'
+
+const TIME_TABS: Array<{ key: '7hari' | 'bulan' | 'semua' | 'hari'; label: string }> = [
+  { key: 'hari', label: 'Hari Ini' },
+  { key: '7hari', label: 'Minggu' },
+  { key: 'bulan', label: 'Bulan' },
+  { key: 'semua', label: 'Semua' },
+]
 
 export const TransactionsPage: React.FC = () => {
   const {
@@ -24,11 +49,12 @@ export const TransactionsPage: React.FC = () => {
   } = useCashly()
 
   const [query, setQuery] = useState('')
-  const [timeFilter, setTimeFilter] = useState<'semua' | 'bulan' | '7hari' | 'hari'>('semua')
+  const [timeFilter, setTimeFilter] = useState<'semua' | 'bulan' | '7hari' | 'hari'>('bulan')
   const [walletFilter, setWalletFilter] = useState('semua')
   const [catFilter, setCatFilter] = useState('semua')
   const [typeFilter, setTypeFilter] = useState<'semua' | 'keluar' | 'masuk' | 'transfer'>('semua')
   const [manualOpen, setManualOpen] = useState(false)
+  const [detailTx, setDetailTx] = useState<Transaction | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -74,7 +100,40 @@ export const TransactionsPage: React.FC = () => {
       }
       return true
     })
-  }, [transactions, timeFilter, walletFilter, catFilter, typeFilter, query, categories, wallets])
+  }, [
+    transactions,
+    timeFilter,
+    walletFilter,
+    catFilter,
+    typeFilter,
+    query,
+    categories,
+    wallets,
+    period.startISO,
+    period.endISO,
+  ])
+
+  const summary = useMemo(() => {
+    const totalIn = filtered
+      .filter((t) => t.tipe === 'masuk')
+      .reduce((s, t) => s + t.nominal, 0)
+    const totalOut = filtered
+      .filter((t) => t.tipe === 'keluar')
+      .reduce((s, t) => s + t.nominal, 0)
+    const net = totalIn - totalOut
+
+    const byDate = new Map<string, { label: string; masuk: number; keluar: number }>()
+    for (const tx of [...filtered].reverse()) {
+      if (tx.tipe === 'transfer') continue
+      const label = `${tx.tanggal.slice(8, 10)}/${tx.tanggal.slice(5, 7)}`
+      const cur = byDate.get(tx.tanggal) || { label, masuk: 0, keluar: 0 }
+      if (tx.tipe === 'masuk') cur.masuk += tx.nominal
+      else cur.keluar += tx.nominal
+      byDate.set(tx.tanggal, cur)
+    }
+    const chartData = Array.from(byDate.values())
+    return { totalIn, totalOut, net, chartData }
+  }, [filtered])
 
   const grouped = useMemo(() => {
     const map = new Map<string, Transaction[]>()
@@ -93,15 +152,6 @@ export const TransactionsPage: React.FC = () => {
     setCatFilter('semua')
     setTypeFilter('semua')
   }
-
-  const timeFilterLabel =
-    timeFilter === 'bulan'
-      ? 'Bulan Ini'
-      : timeFilter === '7hari'
-        ? '7 Hari'
-        : timeFilter === 'hari'
-          ? 'Hari Ini'
-          : 'Semua Waktu'
 
   const walletFilterLabel =
     walletFilter === 'semua'
@@ -123,26 +173,26 @@ export const TransactionsPage: React.FC = () => {
           : 'Semua Tipe'
 
   const chipClass = (active: boolean) =>
-    `relative inline-flex items-center shrink-0 h-[34px] rounded-lg border transition-colors ${
+    `relative inline-flex items-center shrink-0 h-[34px] rounded-full border transition-colors ${
       active
-        ? 'bg-primary-50 border-primary-300 text-primary-700'
-        : 'bg-white border-cashly-border text-primary-900 hover:bg-[#F8FAFD]'
+        ? 'bg-primary-100 border-primary-200 text-primary-700'
+        : 'bg-white border-[#EDF2F5] text-cashly-ink hover:bg-primary-50'
     }`
 
   return (
-    <div className="space-y-4 pb-6">
+    <div className="space-y-5 pb-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900">Transaksi</h1>
-          <p className="text-xs text-cashly-muted mt-0.5">Uangmu lari ke mana aja?</p>
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Arus Kas</h1>
+          <p className="text-xs text-cashly-muted mt-0.5">Riwayat pemasukan dan pengeluaranmu</p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={exportTransactionsCSV}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-white border border-cashly-border flex items-center justify-center text-primary-900 hover:bg-primary-50 transition-colors"
+            className="w-10 h-10 rounded-full bg-white border border-[#EDF2F5] shadow-card flex items-center justify-center text-cashly-ink hover:bg-primary-50 transition-colors"
             aria-label="Ekspor transaksi ke CSV"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
@@ -150,13 +200,147 @@ export const TransactionsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setManualOpen(true)}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center transition-colors"
+            className="w-10 h-10 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105"
             aria-label="Tambah transaksi manual"
           >
-            <Plus className="w-5 h-5" aria-hidden="true" />
+            <Plus className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
           </button>
         </div>
       </div>
+
+      {/* Period Segmented Pills matching 05 - Arus Kas v2 */}
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Filter rentang waktu">
+        {TIME_TABS.map((t) => {
+          const active = timeFilter === t.key
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setTimeFilter(t.key)}
+              className={`h-9 rounded-full text-xs font-semibold transition-colors ${
+                active
+                  ? 'bg-primary-900 text-white shadow-sm'
+                  : 'bg-[#F1F5F9] text-cashly-muted hover:text-cashly-ink'
+              }`}
+            >
+              {t.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Summary Card: Total Pemasukan & Pengeluaran */}
+      <section className="cashly-card p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-cashly-muted">Total Pemasukan</div>
+            <div className="font-num text-xl font-bold text-cashly-ink mt-0.5">
+              {formatRupiah(summary.totalIn)}
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] text-cashly-income text-xs font-semibold">
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            Masuk
+          </span>
+        </div>
+
+        <div className="h-px bg-[#EDF2F5]" />
+
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-cashly-muted">Total Pengeluaran</div>
+            <div className="font-num text-xl font-bold text-cashly-ink mt-0.5">
+              {formatRupiah(summary.totalOut)}
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEE2E2] text-cashly-expense text-xs font-semibold">
+            <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
+            Keluar
+          </span>
+        </div>
+      </section>
+
+      {/* Silky Bezier Area Chart Card */}
+      {summary.chartData.length > 1 && (
+        <section className="cashly-card p-5">
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={summary.chartData} margin={{ top: 8, right: 6, left: 6, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="cashlyAreaIn" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10B981" stopOpacity={0.32} />
+                    <stop offset="100%" stopColor="#10B981" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="cashlyAreaOut" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#94C5B8" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="#94C5B8" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="label"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                />
+                <Tooltip
+                  formatter={(value: number) => formatRupiah(value)}
+                  contentStyle={{
+                    borderRadius: 14,
+                    borderColor: '#E6EEF0',
+                    boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                    fontSize: 12,
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="keluar"
+                  name="Pengeluaran"
+                  stroke="#94C5B8"
+                  strokeWidth={2}
+                  fill="url(#cashlyAreaOut)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="masuk"
+                  name="Pemasukan"
+                  stroke="#0D9468"
+                  strokeWidth={2.6}
+                  fill="url(#cashlyAreaIn)"
+                  dot={{ r: 3, fill: '#0D9468', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex items-center justify-center gap-5 mt-3 text-xs font-medium text-cashly-ink">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0D9468]" aria-hidden="true" />
+              Pemasukan
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#94C5B8]" aria-hidden="true" />
+              Pengeluaran
+            </span>
+          </div>
+        </section>
+      )}
+
+      {/* Selisih Bersih Card */}
+      <section className="cashly-card p-5 flex items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-medium text-cashly-muted">Selisih Bersih</div>
+          <div
+            className={`font-num text-xl font-bold mt-0.5 ${
+              summary.net >= 0 ? 'text-primary-700' : 'text-cashly-expense'
+            }`}
+          >
+            {formatRupiah(summary.net, false, true)}
+          </div>
+        </div>
+        <span className="w-11 h-11 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+          <BarChart2 className="w-5 h-5" aria-hidden="true" />
+        </span>
+      </section>
 
       {/* Search */}
       <div className="relative">
@@ -164,52 +348,27 @@ export const TransactionsPage: React.FC = () => {
           Cari catatan transaksi
         </label>
         <Search
-          className="w-4 h-4 text-cashly-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+          className="w-4 h-4 text-cashly-muted absolute left-4 top-1/2 -translate-y-1/2"
           aria-hidden="true"
         />
         <input
           id="tx-search"
           type="text"
-          placeholder="Cari judul, kategori, atau dompet..."
+          placeholder="Cari catatan transaksi..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white border border-cashly-border text-sm focus:border-primary-500"
+          className="w-full h-[46px] pl-11 pr-4 rounded-2xl bg-white border border-[#EDF2F5] shadow-card text-sm text-cashly-ink placeholder:text-[#94A3B8] focus:border-primary-700 focus:outline-none"
         />
       </div>
 
-      {/* Compact Filters (custom 12px visual chip over native select to prevent iOS Safari 16px bloat & zoom) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        <div className={chipClass(timeFilter !== 'semua')}>
-          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap pointer-events-none select-none">
-            {timeFilterLabel}
-          </span>
-          <ChevronDown
-            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
-              timeFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
-            }`}
-            aria-hidden="true"
-          />
-          <select
-            aria-label="Filter waktu"
-            value={timeFilter}
-            onChange={(e) => setTimeFilter(e.target.value as 'semua' | 'bulan' | '7hari' | 'hari')}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          >
-            <option value="semua">Semua Waktu</option>
-            <option value="bulan">Bulan Ini</option>
-            <option value="7hari">7 Hari Terakhir</option>
-            <option value="hari">Hari Ini</option>
-          </select>
-        </div>
-
+      {/* Compact Filter Chips */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
         <div className={chipClass(walletFilter !== 'semua')}>
-          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap max-w-[132px] truncate pointer-events-none select-none">
+          <span className="pl-3 pr-7 text-xs font-semibold whitespace-nowrap max-w-[136px] truncate pointer-events-none select-none">
             {walletFilterLabel}
           </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
-              walletFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
-            }`}
+            className="w-3.5 h-3.5 absolute right-2.5 pointer-events-none text-cashly-muted"
             aria-hidden="true"
           />
           <select
@@ -228,13 +387,11 @@ export const TransactionsPage: React.FC = () => {
         </div>
 
         <div className={chipClass(catFilter !== 'semua')}>
-          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap max-w-[136px] truncate pointer-events-none select-none">
+          <span className="pl-3 pr-7 text-xs font-semibold whitespace-nowrap max-w-[140px] truncate pointer-events-none select-none">
             {catFilterLabel}
           </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
-              catFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
-            }`}
+            className="w-3.5 h-3.5 absolute right-2.5 pointer-events-none text-cashly-muted"
             aria-hidden="true"
           />
           <select
@@ -253,13 +410,11 @@ export const TransactionsPage: React.FC = () => {
         </div>
 
         <div className={chipClass(typeFilter !== 'semua')}>
-          <span className="pl-2.5 pr-6 text-xs font-semibold whitespace-nowrap pointer-events-none select-none">
+          <span className="pl-3 pr-7 text-xs font-semibold whitespace-nowrap pointer-events-none select-none">
             {typeFilterLabel}
           </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 absolute right-2 pointer-events-none ${
-              typeFilter !== 'semua' ? 'text-primary-600' : 'text-cashly-muted'
-            }`}
+            className="w-3.5 h-3.5 absolute right-2.5 pointer-events-none text-cashly-muted"
             aria-hidden="true"
           />
           <select
@@ -280,21 +435,23 @@ export const TransactionsPage: React.FC = () => {
 
       {/* Grouped Ledger */}
       {grouped.length === 0 ? (
-        <div className="bg-white rounded-2xl p-7 border border-cashly-border text-center space-y-2.5">
-          <p className="text-sm font-bold text-primary-900">
-            {hasActiveFilter ? 'Tidak ada transaksi yang cocok dengan filter' : 'Belum ada transaksi tercatat'}
+        <div className="cashly-card p-7 text-center space-y-2.5">
+          <p className="font-heading text-sm font-semibold text-cashly-ink">
+            {hasActiveFilter
+              ? 'Tidak ada transaksi yang cocok dengan filter'
+              : 'Belum ada transaksi tercatat'}
           </p>
           <p className="text-xs text-cashly-muted">
             {hasActiveFilter
               ? 'Atur ulang filter pencarian untuk melihat catatan lainnya.'
-              : 'Tambahkan transaksi pertamamu secara manual atau melalui Chat AI.'}
+              : 'Tambahkan transaksi pertamamu secara manual atau melalui Cashly AI.'}
           </p>
           <div className="pt-1">
             {hasActiveFilter ? (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="min-h-[44px] px-4 rounded-xl bg-primary-100 text-primary-700 text-xs font-semibold"
+                className="min-h-[42px] px-4 rounded-xl bg-primary-100 text-primary-700 text-xs font-semibold"
               >
                 Reset Semua Filter
               </button>
@@ -302,7 +459,7 @@ export const TransactionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setManualOpen(true)}
-                className="min-h-[44px] px-4 rounded-xl bg-primary-500 text-white text-xs font-semibold"
+                className="min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold"
               >
                 Catat Transaksi Pertama
               </button>
@@ -310,7 +467,7 @@ export const TransactionsPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {grouped.map(([date, list]) => {
             const subtotal = list.reduce(
               (s, tx) =>
@@ -319,8 +476,8 @@ export const TransactionsPage: React.FC = () => {
             )
             return (
               <section key={date} className="space-y-2">
-                <div className="flex items-center justify-between px-0.5">
-                  <h2 className="text-xs font-bold uppercase tracking-wide text-cashly-muted">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-semibold text-cashly-muted">
                     {formatDateHeading(date)}
                   </h2>
                   <span className="font-num text-xs font-semibold text-cashly-muted">
@@ -328,7 +485,7 @@ export const TransactionsPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-cashly-border divide-y divide-cashly-border">
+                <div className="cashly-card px-4 py-1 divide-y divide-[#EDF2F5]">
                   {list.map((tx) => {
                     const cat = categories.find((c) => c.id === tx.category_id)
                     const wal = wallets.find((w) => w.id === tx.wallet_id)
@@ -336,44 +493,38 @@ export const TransactionsPage: React.FC = () => {
                       ? wallets.find((w) => w.id === tx.wallet_tujuan_id)
                       : null
                     return (
-                      <div key={tx.id} className="p-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-10 h-10 rounded-xl bg-cashly-bg border border-cashly-border flex items-center justify-center text-base shrink-0"
-                            aria-hidden="true"
-                          >
-                            {tx.tipe === 'transfer' ? '⇄' : cat?.ikon || 'Rp'}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-bold text-sm text-primary-900 truncate">
+                      <div key={tx.id} className="py-3.5 flex items-start justify-between gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setDetailTx(tx)}
+                          className="flex items-start gap-3 min-w-0 flex-1 text-left group"
+                        >
+                          <CategoryBadgeIcon name={cat?.nama || tx.judul} tipe={tx.tipe} />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-heading font-semibold text-[13.5px] text-cashly-ink leading-snug break-words group-hover:text-primary-700 transition-colors">
                               {tx.judul}
                             </div>
-                            <div className="flex items-center flex-wrap gap-1.5 mt-1">
-                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-cashly-bg text-primary-700 border border-cashly-border">
-                                {tx.tipe === 'transfer'
-                                  ? `${wal?.nama || ''} ke ${walTo?.nama || ''}`
-                                  : cat?.nama || 'Lainnya'}
-                              </span>
-                              {tx.tipe !== 'transfer' && (
-                                <span className="text-[11px] text-cashly-muted">{wal?.nama}</span>
-                              )}
+                            <div className="text-[11.5px] text-cashly-muted leading-snug break-words mt-0.5">
+                              {tx.tipe === 'transfer'
+                                ? `${wal?.nama || ''} ke ${walTo?.nama || ''}`
+                                : `${cat?.nama || 'Lainnya'}${wal ? ` · ${wal.nama}` : ''}`}
                             </div>
                             {tx.catatan && tx.catatan !== tx.judul && (
-                              <p className="text-xs text-cashly-muted truncate mt-0.5">
+                              <p className="text-[11px] text-cashly-muted leading-snug break-words mt-0.5">
                                 {tx.catatan}
                               </p>
                             )}
                           </div>
-                        </div>
+                        </button>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-0.5 shrink-0 pt-0.5">
                           <span
-                            className={`font-num text-sm font-bold ${
+                            className={`font-num text-[13.5px] font-semibold ${
                               tx.tipe === 'masuk'
                                 ? 'text-cashly-income'
                                 : tx.tipe === 'keluar'
                                   ? 'text-cashly-expense'
-                                  : 'text-primary-700'
+                                  : 'text-cashly-ink'
                             }`}
                           >
                             {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
@@ -385,7 +536,7 @@ export const TransactionsPage: React.FC = () => {
                               setDeleteError('')
                               setPendingDelete(tx)
                             }}
-                            className="min-w-[44px] min-h-[44px] rounded-xl text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
+                            className="w-8 h-8 rounded-full text-cashly-muted hover:text-cashly-expense hover:bg-red-50 flex items-center justify-center transition-colors"
                             aria-label={`Hapus transaksi ${tx.judul}`}
                           >
                             <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -402,6 +553,17 @@ export const TransactionsPage: React.FC = () => {
       )}
 
       <ManualTxModal open={manualOpen} onClose={() => setManualOpen(false)} />
+
+      <TransactionDetailModal
+        tx={detailTx}
+        wallets={wallets}
+        categories={categories}
+        onClose={() => setDetailTx(null)}
+        onDelete={(tx) => {
+          setDeleteError('')
+          setPendingDelete(tx)
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

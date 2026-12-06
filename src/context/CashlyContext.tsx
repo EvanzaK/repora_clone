@@ -599,8 +599,12 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // ---- AUTH ----
   const signIn = async (email: string, password: string) => {
     if (mode === 'supabase' && supabase) {
+      setPinUnlocked(true)
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) return { error: error.message }
+      if (error) {
+        setPinUnlocked(!hasStoredPin())
+        return { error: error.message }
+      }
       setPrivacyMode(true)
       return {}
     }
@@ -609,6 +613,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...prev,
       profile: { ...prev.profile, email: email || prev.profile.email },
     }))
+    setPinUnlocked(true)
     setPrivacyMode(true)
     setIsAuthenticated(true)
     return {}
@@ -616,6 +621,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const signUp = async (email: string, password: string, nama: string) => {
     if (mode === 'supabase' && supabase) {
+      setPinUnlocked(true)
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -624,7 +630,10 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           data: { nama },
         },
       })
-      if (error) return { error: error.message }
+      if (error) {
+        setPinUnlocked(!hasStoredPin())
+        return { error: error.message }
+      }
       setPrivacyMode(true)
       return {}
     }
@@ -632,6 +641,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     fresh.profile.onboarding_selesai = true
     setState(fresh)
     localStorage.setItem(AUTH_KEY, '1')
+    setPinUnlocked(true)
     setPrivacyMode(true)
     setIsAuthenticated(true)
     return {}
@@ -669,6 +679,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setPasswordRecovery(false)
     setPrivacyMode(true)
     setPrivacyWaveActive(true)
+    setPinUnlocked(!hasStoredPin())
     setIsAuthenticated(false)
   }
 

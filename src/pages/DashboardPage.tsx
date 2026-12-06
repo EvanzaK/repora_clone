@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  BarChart3,
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
   Eye,
   EyeOff,
   HandCoins,
@@ -14,27 +16,32 @@ import {
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { PrivacyAmount } from '../components/PrivacyAmount'
+import { CategoryBadgeIcon, HeroMountainWave } from '../components/BrandMark'
+import { ManualTxModal } from '../components/ManualTxModal'
+import { Modal } from '../components/Modal'
+import { TransactionDetailModal } from '../components/TransactionDetailModal'
+import { Transaction, TransactionType } from '../types'
 import {
   formatCompactRupiah,
   formatDateHeading,
+  formatDateShortLabel,
   formatMonthYearUpper,
   formatRupiah,
   getCurrentPeriodYM,
-  getGreeting,
   getPeriodProgress,
   getTodayISO,
   isDateInPeriod,
 } from '../lib/format'
 
-const MAIN_MENU = [
-  { label: 'Budget', path: '/budget', icon: PieChart },
-  { label: 'Goals', path: '/goals', icon: Target },
-  { label: 'Aset', path: '/aset', icon: Landmark },
-  { label: 'Investasi', path: '/investasi', icon: TrendingUp },
-  { label: 'Utang', path: '/utang', icon: HandCoins },
-  { label: 'Chat AI', path: '/ai', icon: MessageSquareText },
-  { label: 'Laporan', path: '/laporan', icon: BarChart3 },
-  { label: 'Automasi', path: '/automasi', icon: Repeat },
+const MORE_FEATURES = [
+  { label: 'Anggaran', path: '/budget', icon: PieChart, bg: 'bg-[#E3F7F1]', fg: 'text-[#055A4B]' },
+  { label: 'Goals', path: '/goals', icon: Target, bg: 'bg-[#DCFCE7]', fg: 'text-[#16A34A]' },
+  { label: 'Aset', path: '/aset', icon: Landmark, bg: 'bg-[#DBEAFE]', fg: 'text-[#2563EB]' },
+  { label: 'Investasi', path: '/investasi', icon: TrendingUp, bg: 'bg-[#E3FAEE]', fg: 'text-[#059669]' },
+  { label: 'Utang', path: '/utang', icon: HandCoins, bg: 'bg-[#FFE4E6]', fg: 'text-[#E11D48]' },
+  { label: 'Arus Kas', path: '/transaksi', icon: ArrowLeftRight, bg: 'bg-[#F3E8FF]', fg: 'text-[#7C3AED]' },
+  { label: 'Automasi', path: '/automasi', icon: Repeat, bg: 'bg-[#FEF3C7]', fg: 'text-[#D97706]' },
+  { label: 'Cashly AI', path: '/ai', icon: MessageSquareText, bg: 'bg-[#E3F7F1]', fg: 'text-[#023938]' },
 ]
 
 export const DashboardPage: React.FC = () => {
@@ -52,12 +59,20 @@ export const DashboardPage: React.FC = () => {
 
   const todayISO = getTodayISO()
   const currentYM = getCurrentPeriodYM()
-  const greeting = getGreeting()
   const { dayIndex, totalDays, remainingDays, startISO, endISO } = getPeriodProgress(
     profile.awal_periode
   )
 
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [manualOpen, setManualOpen] = useState(false)
+  const [manualType, setManualType] = useState<TransactionType>('keluar')
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [detailTx, setDetailTx] = useState<Transaction | null>(null)
+
+  const openQuickTx = (type: TransactionType) => {
+    setManualType(type)
+    setManualOpen(true)
+  }
 
   const todayStats = useMemo(() => {
     const todayTx = transactions.filter((t) => t.tanggal === todayISO)
@@ -107,22 +122,13 @@ export const DashboardPage: React.FC = () => {
       totalOut,
       totalIn,
       totalBudget,
+      totalLiquidCash,
       hasBudget,
       dailyBudgetRemaining,
       spentByGroup,
       limitByGroup,
     }
   }, [transactions, startISO, endISO, currentYM, budgets, wallets, walletBalances, remainingDays, categories, profile])
-
-  const todayBudgetRatio =
-    monthStats.dailyBudgetRemaining + todayStats.keluar > 0
-      ? Math.min(
-          100,
-          Math.round(
-            (todayStats.keluar / (monthStats.dailyBudgetRemaining + todayStats.keluar)) * 100
-          )
-        )
-      : 0
 
   const calendarData = useMemo(() => {
     const now = new Date()
@@ -158,6 +164,10 @@ export const DashboardPage: React.FC = () => {
 
   const recentTx = transactions.slice(0, 5)
   const dayRingPct = Math.round((dayIndex / totalDays) * 100)
+  const netRatioPct =
+    monthStats.totalIn > 0
+      ? Math.round(((monthStats.totalIn - monthStats.totalOut) / monthStats.totalIn) * 100)
+      : 0
 
   const groupRows = [
     {
@@ -165,7 +175,7 @@ export const DashboardPage: React.FC = () => {
       label: 'Kebutuhan',
       spent: monthStats.spentByGroup.kebutuhan,
       limit: monthStats.limitByGroup.kebutuhan,
-      barColor: 'bg-primary-500',
+      barColor: 'bg-primary-700',
     },
     {
       key: 'keinginan' as const,
@@ -184,129 +194,243 @@ export const DashboardPage: React.FC = () => {
   ]
 
   return (
-    <div className="space-y-6 pb-6">
-      {/* Top Greeting */}
+    <div className="space-y-5 pb-6">
+      {/* Greeting Row */}
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900 tracking-tight">Dashboard</h1>
-          <p className="text-xs text-cashly-muted mt-0.5">
-            {greeting.text}, {profile.nama}
-          </p>
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink tracking-tight leading-tight">
+            Halo, {profile.nama}
+          </h1>
+          <p className="text-xs text-cashly-muted mt-0.5">Semoga harimu menyenangkan</p>
         </div>
         <button
           type="button"
           onClick={() => navigate('/ai')}
-          className="min-h-[44px] px-3.5 rounded-xl bg-primary-100 hover:bg-primary-200 text-primary-700 font-semibold text-xs flex items-center gap-2 transition-colors"
+          className="h-10 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-primary-700 font-heading font-semibold text-xs flex items-center gap-1.5 transition-colors shrink-0"
         >
           <MessageSquareText className="w-4 h-4" aria-hidden="true" />
-          Catat via Chat
+          Cashly AI
         </button>
       </div>
 
-      {/* Focal Point: Navy Ledger Hero Card */}
-      <section aria-label="Ringkasan hari ini" className="navy-ledger rounded-2xl p-5 text-white">
-        <div className="mb-2">
-          <span className="text-xs font-semibold text-primary-100">Sekilas Hari Ini</span>
+      {/* Obsidian-Emerald Hero Card — Wave strictly contained ABOVE divider */}
+      <section
+        aria-label="Ringkasan saldo dan hari ini"
+        className="emerald-hero overflow-hidden rounded-[22px] text-white"
+      >
+        <div className="relative overflow-hidden px-5 pt-5 pb-4">
+          <HeroMountainWave className="pointer-events-none select-none absolute bottom-0 right-0 w-[44%] h-[84%]" />
+
+          <div className="relative z-10">
+            <div className="text-xs font-medium text-[#A4D8CA]">Total Saldo</div>
+
+            <div className="mt-1 flex items-center gap-2.5 min-h-[40px]">
+              <div className="font-num text-[28px] sm:text-[30px] font-bold tracking-tight leading-none">
+                <PrivacyAmount
+                  amount={monthStats.totalLiquidCash}
+                  hidden={privacyMode}
+                  size="hero"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={togglePrivacyMode}
+                className="w-9 h-9 rounded-full hover:bg-white/10 active:bg-white/15 flex items-center justify-center text-[#CBECE2] transition-colors shrink-0"
+                aria-label={privacyMode ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+              >
+                {privacyMode ? (
+                  <Eye className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <EyeOff className="w-5 h-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#D8F3EB]">
+              <ArrowUp className="w-3.5 h-3.5 text-[#10B981] stroke-[2.5] shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {monthStats.hasBudget
+                  ? `Jatah harian ${formatRupiah(monthStats.dailyBudgetRemaining)} (${remainingDays} hari lagi)`
+                  : netRatioPct >= 0
+                    ? `Surplus ${netRatioPct}% periode ini`
+                    : `Pengeluaran bulan ini ${formatRupiah(monthStats.totalOut)}`}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="font-num text-3xl font-bold tracking-tight min-h-[40px] flex items-center gap-3">
-          <PrivacyAmount
-            amount={monthStats.dailyBudgetRemaining}
-            hidden={privacyMode}
-            size="hero"
-          />
+        {/* Lower cashflow strip cleanly separated below divider with ZERO chart overlap */}
+        <div className="grid grid-cols-2 gap-3 px-5 py-3.5 border-t border-white/15 bg-black/10">
+          <div>
+            <div className="text-[11px] text-[#A4D8CA]">Masuk hari ini</div>
+            <div className="font-num text-sm font-semibold text-[#6EE7B7] mt-0.5">
+              +{formatRupiah(todayStats.masuk)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[#A4D8CA]">Keluar hari ini</div>
+            <div className="font-num text-sm font-semibold text-rose-200 mt-0.5">
+              -{formatRupiah(todayStats.keluar)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Elevated 4-Icon Shortcut Card matching Reference Image 6 */}
+      <section aria-label="Pintasan utama" className="cashly-card px-2.5 py-4">
+        <div className="grid grid-cols-4 gap-1.5">
           <button
             type="button"
-            onClick={togglePrivacyMode}
-            className="min-w-[40px] min-h-[40px] rounded-xl hover:bg-white/10 active:bg-white/15 flex items-center justify-center text-white/95 transition-colors shrink-0"
-            aria-label={privacyMode ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+            onClick={() => openQuickTx('masuk')}
+            className="flex flex-col items-center gap-2 py-0.5 group"
           >
-            {privacyMode ? (
-              <Eye className="w-[22px] h-[22px]" aria-hidden="true" />
-            ) : (
-              <EyeOff className="w-[22px] h-[22px]" aria-hidden="true" />
-            )}
+            <span className="w-12 h-12 rounded-full bg-[#E3FAEE] text-[#059669] group-hover:scale-105 flex items-center justify-center transition-transform">
+              <ArrowUp className="w-5 h-5 stroke-[2.4]" aria-hidden="true" />
+            </span>
+            <span className="text-[11px] font-medium text-cashly-ink text-center leading-tight">
+              Tambah
+              <br />
+              Pemasukan
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openQuickTx('keluar')}
+            className="flex flex-col items-center gap-2 py-0.5 group"
+          >
+            <span className="w-12 h-12 rounded-full bg-[#FFE4E6] text-[#F43F5E] group-hover:scale-105 flex items-center justify-center transition-transform">
+              <ArrowDown className="w-5 h-5 stroke-[2.4]" aria-hidden="true" />
+            </span>
+            <span className="text-[11px] font-medium text-cashly-ink text-center leading-tight">
+              Tambah
+              <br />
+              Pengeluaran
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openQuickTx('transfer')}
+            className="flex flex-col items-center gap-2 py-0.5 group"
+          >
+            <span className="w-12 h-12 rounded-full bg-[#E3F7F1] text-[#055A4B] group-hover:scale-105 flex items-center justify-center transition-transform">
+              {/* Crisp filled paper plane icon matching Reference Image 6 */}
+              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                <path d="M21.426 2.574a1.25 1.25 0 0 0-1.318-.282L2.883 8.918a1.25 1.25 0 0 0 .06 2.345l6.522 2.273 2.272 6.522a1.25 1.25 0 0 0 2.345.06l6.626-17.226a1.25 1.25 0 0 0-.282-1.318ZM10.9 12.1l6.17-5.17-4.53 6.81-1.64-1.64Z" />
+              </svg>
+            </span>
+            <span className="text-[11px] font-medium text-cashly-ink text-center leading-tight">
+              Transfer
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className="flex flex-col items-center gap-2 py-0.5 group"
+          >
+            <span className="w-12 h-12 rounded-full bg-[#E3F7F1] text-[#055A4B] group-hover:scale-105 flex items-center justify-center transition-transform">
+              {/* Crisp solid 4-square grid icon matching Reference Image 6 */}
+              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2" />
+                <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2" />
+                <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2" />
+                <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2" />
+              </svg>
+            </span>
+            <span className="text-[11px] font-medium text-cashly-ink text-center leading-tight">
+              Lainnya
+            </span>
           </button>
         </div>
-        <p className="text-xs text-primary-100 mt-1">
-          {monthStats.hasBudget
-            ? `Budget harian tersisa (${remainingDays} hari lagi di periode ini)`
-            : 'Total saldo kas tersedia (atur budget untuk menghitung jatah harian)'}
-        </p>
-
-        <div className="grid grid-cols-2 gap-4 mt-5 pt-4 border-t border-white/15">
-          <div>
-            <div className="text-[11px] font-medium text-primary-100">Pemasukan hari ini</div>
-            <div className="font-num text-base font-bold text-emerald-200 mt-0.5">
-              {formatRupiah(todayStats.masuk)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] font-medium text-primary-100">Pengeluaran hari ini</div>
-            <div className="font-num text-base font-bold text-rose-200 mt-0.5">
-              {formatRupiah(todayStats.keluar)}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-primary-300 transition-all duration-200"
-            style={{ width: `${todayBudgetRatio}%` }}
-          />
-        </div>
-        <p className="text-xs text-primary-100 mt-2">
-          {todayStats.keluar === 0
-            ? 'Belum ada pengeluaran tercatat hari ini.'
-            : todayStats.keluar <= monthStats.dailyBudgetRemaining
-              ? 'Pengeluaran hari ini masih berada dalam batas harian.'
-              : 'Pengeluaran hari ini melampaui jatah harian.'}
-        </p>
       </section>
 
-      {/* Rhythm Break (R-05): Borderless Menu Utama directly on the calm canvas */}
-      <section aria-label="Menu utama">
-        <h2 className="text-sm font-bold text-primary-900 mb-3">Menu Utama</h2>
-        <div className="grid grid-cols-4 gap-3">
-          {MAIN_MENU.map((item) => {
-            const Icon = item.icon
-            const isChat = item.path === '/ai'
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className="flex flex-col items-center gap-1.5 py-1 rounded-xl group"
+      {/* Transaksi Terbaru (Clean minimal: Title + Date/Day only; tap row for full detail) */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="font-heading text-[15px] font-semibold text-cashly-ink">
+            Transaksi Terbaru
+          </h2>
+          <Link
+            to="/transaksi"
+            className="text-xs font-semibold text-primary-700 hover:text-primary-900 hover:underline py-1"
+          >
+            Lihat Semua
+          </Link>
+        </div>
+
+        <div className="cashly-card px-4 py-1">
+          {recentTx.length === 0 ? (
+            <div className="py-7 text-center space-y-3">
+              <p className="font-heading text-sm font-semibold text-cashly-ink">
+                Belum ada transaksi tercatat
+              </p>
+              <p className="text-xs text-cashly-muted">
+                Mulai catat pengeluaran atau pemasukan pertamamu lewat Cashly AI.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/ai')}
+                className="min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold"
               >
-                <span
-                  className={`w-14 h-14 rounded-xl flex items-center justify-center transition-colors ${
-                    isChat
-                      ? 'bg-primary-900 text-white group-hover:bg-primary-800'
-                      : 'bg-primary-100 text-primary-700 group-hover:bg-primary-200'
-                  }`}
-                >
-                  <Icon className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <span className="text-xs font-medium text-primary-900 text-center leading-tight">
-                  {item.label}
-                </span>
-              </Link>
-            )
-          })}
+                Catat Lewat Chat
+              </button>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EDF2F5]">
+              {recentTx.map((tx) => {
+                const cat = categories.find((c) => c.id === tx.category_id)
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => setDetailTx(tx)}
+                    className="w-full flex items-center justify-between gap-3 py-3.5 text-left hover:bg-[#F8FAFC]/80 -mx-1 px-1 rounded-xl transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryBadgeIcon name={cat?.nama || tx.judul} tipe={tx.tipe} />
+                      <div className="min-w-0">
+                        <div className="font-heading font-semibold text-[13.5px] text-cashly-ink truncate">
+                          {tx.judul}
+                        </div>
+                        <div className="text-[11.5px] text-cashly-muted mt-0.5">
+                          {formatDateShortLabel(tx.tanggal)}
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className={`font-num text-[13.5px] font-semibold shrink-0 ${
+                        tx.tipe === 'masuk'
+                          ? 'text-cashly-income'
+                          : tx.tipe === 'keluar'
+                            ? 'text-cashly-expense'
+                            : 'text-cashly-ink'
+                      }`}
+                    >
+                      {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
+                      {formatRupiah(tx.nominal)}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Progres Pengeluaran (Flat bordered ledger panel) */}
-      <section className="bg-white rounded-2xl p-5 border border-cashly-border">
+      {/* Progres Pengeluaran */}
+      <section className="cashly-card p-5">
         <div className="flex items-center gap-3.5 mb-5">
           <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
             <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-              <circle cx="28" cy="28" r="23" fill="none" stroke="#DCE9FA" strokeWidth="5" />
+              <circle cx="28" cy="28" r="23" fill="none" stroke="#E8F7F2" strokeWidth="5" />
               <circle
                 cx="28"
                 cy="28"
                 r="23"
                 fill="none"
-                stroke="#1D5CC4"
+                stroke="#055A4B"
                 strokeWidth="5"
                 strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * 23}
@@ -314,21 +438,23 @@ export const DashboardPage: React.FC = () => {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-              <span className="text-[10px] font-semibold text-cashly-muted">Hari</span>
-              <span className="font-num text-sm font-bold text-primary-900">{dayIndex}</span>
+              <span className="text-[10px] font-medium text-cashly-muted">Hari</span>
+              <span className="font-num text-sm font-bold text-cashly-ink">{dayIndex}</span>
             </div>
           </div>
 
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-bold text-primary-900">Progres Pengeluaran</h2>
+            <h2 className="font-heading text-[15px] font-semibold text-cashly-ink">
+              Progres Pengeluaran
+            </h2>
             <p className="text-xs text-cashly-muted">
-              Hari {dayIndex} dari {totalDays}, proporsi {profile.persen_kebutuhan}/
-              {profile.persen_keinginan}/{profile.persen_tabungan}
+              Hari {dayIndex} dari {totalDays} · {profile.persen_kebutuhan}/{profile.persen_keinginan}/
+              {profile.persen_tabungan}
             </p>
           </div>
           <Link
             to="/budget"
-            className="min-h-[44px] px-2 flex items-center text-xs font-semibold text-primary-500 hover:underline"
+            className="text-xs font-semibold text-primary-700 hover:underline px-2 py-2"
           >
             Atur
           </Link>
@@ -346,7 +472,7 @@ export const DashboardPage: React.FC = () => {
               <div key={row.key}>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-primary-900">{row.label}</span>
+                    <span className="font-heading font-semibold text-cashly-ink">{row.label}</span>
                     <span
                       className={`text-xs ${
                         pct >= 100
@@ -359,9 +485,9 @@ export const DashboardPage: React.FC = () => {
                       {status}
                     </span>
                   </div>
-                  <span className="font-num font-bold text-primary-900">{pct}%</span>
+                  <span className="font-num font-bold text-cashly-ink">{pct}%</span>
                 </div>
-                <div className="h-2 rounded-full bg-cashly-bg overflow-hidden">
+                <div className="h-2 rounded-full bg-[#EDF2F5] overflow-hidden">
                   <div
                     className={`h-full rounded-full ${
                       pct >= 100
@@ -379,10 +505,12 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Aktivitas Bulan Ini */}
-      <section className="bg-white rounded-2xl p-5 border border-cashly-border">
+      {/* Aktivitas Bulan Ini (Kalender) */}
+      <section className="cashly-card p-5">
         <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-base font-bold text-primary-900">Aktivitas Bulan Ini</h2>
+          <h2 className="font-heading text-[15px] font-semibold text-cashly-ink">
+            Aktivitas Bulan Ini
+          </h2>
           <span className="text-xs font-semibold text-cashly-muted">{calendarData.title}</span>
         </div>
 
@@ -395,7 +523,7 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-7 gap-1">
           {calendarData.cells.map((cell, idx) => {
             if (!cell.day || !cell.iso) {
-              return <div key={`empty-${idx}`} className="min-h-[46px] rounded-lg bg-cashly-bg/50" />
+              return <div key={`empty-${idx}`} className="min-h-[44px] rounded-xl bg-cashly-bg/60" />
             }
             const isToday = cell.iso === todayISO
             const isSelected = cell.iso === selectedDay
@@ -409,24 +537,24 @@ export const DashboardPage: React.FC = () => {
                 onClick={() => setSelectedDay(isSelected ? null : cell.iso!)}
                 aria-label={`Tanggal ${cell.day}${hasActivity ? `, bersih ${formatRupiah(cell.net!)}` : ''}`}
                 aria-pressed={isSelected}
-                className={`min-h-[46px] rounded-lg p-1.5 flex flex-col justify-between text-left transition-colors border ${
+                className={`min-h-[44px] rounded-xl p-1.5 flex flex-col justify-between text-left transition-colors border ${
                   isSelected
-                    ? 'border-primary-500 bg-primary-100'
+                    ? 'border-primary-700 bg-primary-100'
                     : isToday
-                      ? 'border-primary-500 bg-primary-50'
+                      ? 'border-primary-400 bg-primary-50'
                       : hasActivity
                         ? isPos
-                          ? 'border-emerald-200 bg-emerald-50'
-                          : 'border-cashly-border bg-primary-50/40'
-                        : 'border-transparent bg-cashly-bg/60 hover:bg-primary-50'
+                          ? 'border-emerald-200 bg-emerald-50/70'
+                          : 'border-[#EDF2F5] bg-[#FFF5F5]'
+                        : 'border-transparent bg-cashly-bg/70 hover:bg-primary-50'
                 }`}
               >
-                <span className="text-[11px] font-semibold text-primary-900 leading-none">
+                <span className="text-[11px] font-semibold text-cashly-ink leading-none">
                   {cell.day}
                 </span>
                 {hasActivity && (
                   <span
-                    className={`font-num text-[10px] font-bold leading-none truncate ${
+                    className={`font-num text-[10px] font-semibold leading-none truncate ${
                       isPos ? 'text-cashly-income' : 'text-cashly-expense'
                     }`}
                   >
@@ -439,15 +567,15 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {selectedDay && (
-          <div className="mt-4 pt-3.5 border-t border-cashly-border">
+          <div className="mt-4 pt-3.5 border-t border-[#EDF2F5]">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-primary-900">
+              <span className="text-xs font-bold text-cashly-ink">
                 Catatan {formatDateHeading(selectedDay)}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="min-h-[36px] px-2 text-xs text-primary-500 font-semibold hover:underline"
+                className="text-xs text-primary-700 font-semibold hover:underline px-2 py-1"
               >
                 Tutup
               </button>
@@ -455,26 +583,28 @@ export const DashboardPage: React.FC = () => {
             {selectedDayTransactions.length === 0 ? (
               <p className="text-xs text-cashly-muted">Tidak ada transaksi di tanggal ini.</p>
             ) : (
-              <div className="divide-y divide-cashly-border">
+              <div className="divide-y divide-[#EDF2F5]">
                 {selectedDayTransactions.map((tx) => (
-                  <div
+                  <button
                     key={tx.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                    type="button"
+                    onClick={() => setDetailTx(tx)}
+                    className="w-full flex items-center justify-between gap-2 py-2.5 text-xs text-left hover:bg-[#F8FAFC] rounded-lg px-1"
                   >
-                    <span className="font-semibold text-primary-900 truncate">{tx.judul}</span>
+                    <span className="font-semibold text-cashly-ink truncate">{tx.judul}</span>
                     <span
-                      className={`font-num font-bold shrink-0 ${
+                      className={`font-num font-semibold shrink-0 ${
                         tx.tipe === 'masuk'
                           ? 'text-cashly-income'
                           : tx.tipe === 'keluar'
                             ? 'text-cashly-expense'
-                            : 'text-primary-700'
+                            : 'text-cashly-ink'
                       }`}
                     >
                       {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
                       {formatRupiah(tx.nominal)}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -482,81 +612,47 @@ export const DashboardPage: React.FC = () => {
         )}
       </section>
 
-      {/* Transaksi Terbaru (Hairline ledger rows, zero nested cards) */}
-      <section className="bg-white rounded-2xl p-5 border border-cashly-border">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-base font-bold text-primary-900">Transaksi Terbaru</h2>
-          <Link
-            to="/transaksi"
-            className="min-h-[44px] px-2 flex items-center text-xs font-semibold text-primary-500 hover:underline"
-          >
-            Lihat Semua
-          </Link>
+      {/* Menu Lainnya Bottom Sheet Modal */}
+      <Modal open={moreOpen} title="Semua Fitur" onClose={() => setMoreOpen(false)}>
+        <div className="grid grid-cols-4 gap-3 pt-1">
+          {MORE_FEATURES.map((item) => {
+            const Icon = item.icon
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false)
+                  navigate(item.path)
+                }}
+                className="flex flex-col items-center gap-2 py-2 rounded-2xl hover:bg-cashly-bg transition-colors group"
+              >
+                <span
+                  className={`w-12 h-12 rounded-full ${item.bg} ${item.fg} group-hover:scale-105 flex items-center justify-center transition-transform`}
+                >
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <span className="text-[11.5px] font-medium text-cashly-ink text-center leading-tight">
+                  {item.label}
+                </span>
+              </button>
+            )
+          })}
         </div>
+      </Modal>
 
-        {recentTx.length === 0 ? (
-          <div className="py-6 text-center space-y-3">
-            <p className="text-sm font-semibold text-primary-900">Belum ada transaksi tercatat</p>
-            <p className="text-xs text-cashly-muted">
-              Mulai catat pengeluaran atau pemasukan pertamamu lewat Chat AI.
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/ai')}
-              className="min-h-[44px] px-4 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold transition-colors"
-            >
-              Catat Lewat Chat
-            </button>
-          </div>
-        ) : (
-          <div className="divide-y divide-cashly-border">
-            {recentTx.map((tx) => {
-              const cat = categories.find((c) => c.id === tx.category_id)
-              const wal = wallets.find((w) => w.id === tx.wallet_id)
-              return (
-                <div key={tx.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-10 h-10 rounded-xl bg-cashly-bg border border-cashly-border flex items-center justify-center text-base shrink-0"
-                      aria-hidden="true"
-                    >
-                      {tx.tipe === 'transfer' ? '⇄' : cat?.ikon || 'Rp'}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-sm text-primary-900 truncate">
-                        {tx.judul}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-primary-50 text-primary-700 truncate">
-                          {tx.tipe === 'transfer' ? 'Transfer' : cat?.nama || 'Lainnya'}
-                        </span>
-                        <span className="text-[11px] text-cashly-muted truncate">{wal?.nama}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div
-                      className={`font-num text-sm font-bold ${
-                        tx.tipe === 'masuk'
-                          ? 'text-cashly-income'
-                          : tx.tipe === 'keluar'
-                            ? 'text-cashly-expense'
-                            : 'text-primary-700'
-                      }`}
-                    >
-                      {tx.tipe === 'masuk' ? '+' : tx.tipe === 'keluar' ? '-' : ''}
-                      {formatRupiah(tx.nominal)}
-                    </div>
-                    <div className="text-[11px] text-cashly-muted">
-                      {formatDateHeading(tx.tanggal)}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </section>
+      <ManualTxModal
+        open={manualOpen}
+        initialType={manualType}
+        onClose={() => setManualOpen(false)}
+      />
+
+      <TransactionDetailModal
+        tx={detailTx}
+        wallets={wallets}
+        categories={categories}
+        onClose={() => setDetailTx(null)}
+      />
     </div>
   )
 }
