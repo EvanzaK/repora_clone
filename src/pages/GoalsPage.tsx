@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Calendar, Eye, EyeOff, Plus, Target, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatDateReadable } from '../lib/format'
+import { formatDateReadable, formatRupiahInput, parseRupiahInput } from '../lib/format'
 import { Goal } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -12,7 +12,7 @@ export const GoalsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false)
   const [nama, setNama] = useState('')
   const [target, setTarget] = useState('')
-  const [terkumpul, setTerkumpul] = useState('0')
+  const [terkumpul, setTerkumpul] = useState('')
   const [tanggalTarget, setTanggalTarget] = useState('2028-12-31')
   const [topupGoalId, setTopupGoalId] = useState<string | null>(null)
   const [topupAmount, setTopupAmount] = useState('')
@@ -25,8 +25,8 @@ export const GoalsPage: React.FC = () => {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
-    const tNum = parseInt(target.replace(/\D/g, ''), 10) || 0
-    const kNum = parseInt(terkumpul.replace(/\D/g, ''), 10) || 0
+    const tNum = parseRupiahInput(target)
+    const kNum = parseRupiahInput(terkumpul)
     if (!nama.trim() || tNum <= 0) {
       setFormError('Isi nama goal dan target nominal lebih dari Rp0.')
       return
@@ -42,7 +42,7 @@ export const GoalsPage: React.FC = () => {
       })
       setNama('')
       setTarget('')
-      setTerkumpul('0')
+      setTerkumpul('')
       setModalOpen(false)
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal menyimpan goal.')
@@ -53,7 +53,7 @@ export const GoalsPage: React.FC = () => {
 
   const handleTopup = async (goalId: string) => {
     const goal = goals.find((g) => g.id === goalId)
-    const addNum = parseInt(topupAmount.replace(/\D/g, ''), 10) || 0
+    const addNum = parseRupiahInput(topupAmount)
     if (!goal || addNum <= 0) return
     try {
       await updateGoal(goalId, { terkumpul: goal.terkumpul + addNum })
@@ -198,10 +198,11 @@ export const GoalsPage: React.FC = () => {
                   <div className="flex items-center gap-2 pt-3 border-t border-[#EDF2F5]">
                     <input
                       aria-label={`Nominal tambahan untuk ${g.nama}`}
-                      type="number"
-                      placeholder="Nominal tambah (Rp)"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="100.000"
                       value={topupAmount}
-                      onChange={(e) => setTopupAmount(e.target.value)}
+                      onChange={(e) => setTopupAmount(formatRupiahInput(e.target.value))}
                       className="flex-1 min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
                     />
                     <button
@@ -258,11 +259,12 @@ export const GoalsPage: React.FC = () => {
             </label>
             <input
               id="g-target"
-              type="number"
+              type="text"
+              inputMode="numeric"
               required
               value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              placeholder="50000000"
+              onChange={(e) => setTarget(formatRupiahInput(e.target.value))}
+              placeholder="50.000.000"
               className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold text-sm focus:border-primary-700 focus:bg-white"
             />
           </div>
@@ -273,9 +275,11 @@ export const GoalsPage: React.FC = () => {
               </label>
               <input
                 id="g-kumpul"
-                type="number"
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
                 value={terkumpul}
-                onChange={(e) => setTerkumpul(e.target.value)}
+                onChange={(e) => setTerkumpul(formatRupiahInput(e.target.value))}
                 className="block w-full min-w-0 max-w-full box-border h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm focus:border-primary-700 focus:bg-white"
               />
             </div>

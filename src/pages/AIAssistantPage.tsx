@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { DraftTransaction, TransactionType } from '../types'
-import { formatRupiah } from '../lib/format'
+import { formatRupiah, formatRupiahInput, parseRupiahInput } from '../lib/format'
 import { ManualTxModal } from '../components/ManualTxModal'
 import { CashlyBotMascot } from '../components/BrandMark'
 
@@ -123,10 +123,12 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
               />
               <input
                 aria-label={`Nominal transaksi ${idx + 1}`}
-                type="number"
-                value={item.nominal}
+                type="text"
+                inputMode="numeric"
+                value={item.nominal > 0 ? formatRupiahInput(item.nominal) : ''}
+                placeholder="0"
                 onChange={(e) =>
-                  updateItem(idx, { nominal: Math.max(0, Number(e.target.value) || 0) })
+                  updateItem(idx, { nominal: Math.max(0, parseRupiahInput(e.target.value)) })
                 }
                 className="min-w-0 w-full min-h-[42px] px-2.5 py-2 rounded-lg bg-white border border-cashly-border font-num text-xs font-bold text-right text-cashly-ink"
               />

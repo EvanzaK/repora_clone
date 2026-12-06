@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Calendar, CheckCircle2, Plus, Trash2, Wallet as WalletIcon } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatDateReadable, offsetDaysISO } from '../lib/format'
+import { formatDateReadable, formatRupiahInput, offsetDaysISO, parseRupiahInput } from '../lib/format'
 import { DebtItem } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -38,7 +38,7 @@ export const DebtsPage: React.FC = () => {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
-    const num = parseInt(total.replace(/\D/g, ''), 10) || 0
+    const num = parseRupiahInput(total)
     if (!pihak.trim() || num <= 0) {
       setFormError('Isi nama pihak dan total nominal lebih dari Rp0.')
       return
@@ -67,7 +67,7 @@ export const DebtsPage: React.FC = () => {
 
   const handlePay = async (id: string) => {
     setPayError('')
-    const num = parseInt(payAmount.replace(/\D/g, ''), 10) || 0
+    const num = parseRupiahInput(payAmount)
     if (num <= 0) {
       setPayError('Masukkan nominal pembayaran lebih dari Rp0.')
       return
@@ -234,10 +234,11 @@ export const DebtsPage: React.FC = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                           aria-label={`Nominal pembayaran ${d.pihak}`}
-                          type="number"
-                          placeholder="Nominal bayar"
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="500.000"
                           value={payAmount}
-                          onChange={(e) => setPayAmount(e.target.value)}
+                          onChange={(e) => setPayAmount(formatRupiahInput(e.target.value))}
                           className="min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
                         />
                         <select
@@ -288,7 +289,7 @@ export const DebtsPage: React.FC = () => {
                         type="button"
                         onClick={() => {
                           setPayingId(d.id)
-                          setPayAmount(String(d.sisa))
+                          setPayAmount(formatRupiahInput(d.sisa))
                         }}
                         className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 transition-colors"
                       >
@@ -328,11 +329,12 @@ export const DebtsPage: React.FC = () => {
             </label>
             <input
               id="d-total"
-              type="number"
+              type="text"
+              inputMode="numeric"
               required
-              placeholder="1000000"
+              placeholder="1.000.000"
               value={total}
-              onChange={(e) => setTotal(e.target.value)}
+              onChange={(e) => setTotal(formatRupiahInput(e.target.value))}
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold"
             />
           </div>

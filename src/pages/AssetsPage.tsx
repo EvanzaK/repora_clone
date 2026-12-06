@@ -12,7 +12,7 @@ import {
   Trophy,
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { getPeriodProgress, isDateInPeriod } from '../lib/format'
+import { formatRupiahInput, getPeriodProgress, isDateInPeriod, parseRupiahInput } from '../lib/format'
 import { AssetItem, AssetKind } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -141,8 +141,8 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
-    const m = parseInt(nilaiModal.replace(/\D/g, ''), 10) || 0
-    const k = parseInt(nilaiKini.replace(/\D/g, ''), 10) || m
+    const m = parseRupiahInput(nilaiModal)
+    const k = parseRupiahInput(nilaiKini) || m
     if (!nama.trim() || k <= 0) {
       setFormError('Isi nama aset dan nilai saat ini lebih dari Rp0.')
       return
@@ -418,10 +418,12 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
               </label>
               <input
                 id="a-modal"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
+                placeholder="10.000.000"
                 value={nilaiModal}
-                onChange={(e) => setNilaiModal(e.target.value)}
+                onChange={(e) => setNilaiModal(formatRupiahInput(e.target.value))}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm"
               />
             </div>
@@ -431,10 +433,12 @@ export const AssetsPage: React.FC<{ onlyInvestments?: boolean }> = ({ onlyInvest
               </label>
               <input
                 id="a-kini"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
+                placeholder="10.500.000"
                 value={nilaiKini}
-                onChange={(e) => setNilaiKini(e.target.value)}
+                onChange={(e) => setNilaiKini(formatRupiahInput(e.target.value))}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm"
               />
             </div>

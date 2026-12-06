@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react'
 import { AlertTriangle, ChevronDown, ChevronUp, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatRupiah, getCurrentPeriodYM, getPeriodProgress, isDateInPeriod } from '../lib/format'
+import {
+  formatRupiah,
+  formatRupiahInput,
+  getCurrentPeriodYM,
+  getPeriodProgress,
+  isDateInPeriod,
+  parseRupiahInput,
+} from '../lib/format'
 import { Category, CategoryGroup } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -92,7 +99,7 @@ export const BudgetPage: React.FC = () => {
   const saveCategoryBudget = async (catId: string) => {
     setPageError('')
     try {
-      const val = parseInt(editLimitVal.replace(/\D/g, ''), 10) || 0
+      const val = parseRupiahInput(editLimitVal)
       await upsertBudget(catId, val, ym)
       setEditCatId(null)
     } catch (err) {
@@ -295,11 +302,12 @@ export const BudgetPage: React.FC = () => {
                           <div className="flex items-center gap-2 mt-2">
                             <input
                               aria-label={`Batas bulanan ${cat.nama}`}
-                              type="number"
+                              type="text"
+                              inputMode="numeric"
                               value={editLimitVal}
-                              onChange={(e) => setEditLimitVal(e.target.value)}
+                              onChange={(e) => setEditLimitVal(formatRupiahInput(e.target.value))}
                               className="w-32 min-h-[38px] px-2.5 rounded-xl border border-primary-400 font-num text-xs"
-                              placeholder="Batas Rp"
+                              placeholder="500.000"
                             />
                             <button
                               type="button"
@@ -322,7 +330,7 @@ export const BudgetPage: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 setEditCatId(cat.id)
-                                setEditLimitVal(String(limit))
+                                setEditLimitVal(limit > 0 ? formatRupiahInput(limit) : '')
                               }}
                               className="text-primary-700 font-semibold hover:underline py-1"
                             >

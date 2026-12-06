@@ -9,7 +9,12 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PrivacyAmount } from '../components/PrivacyAmount'
 import { TransactionDetailModal } from '../components/TransactionDetailModal'
 import { CategoryBadgeIcon, WalletBadgeIcon } from '../components/BrandMark'
-import { formatDateShortLabel, formatRupiah } from '../lib/format'
+import {
+  formatDateShortLabel,
+  formatRupiah,
+  formatRupiahInput,
+  parseRupiahInput,
+} from '../lib/format'
 
 const TYPE_LABELS: Record<WalletType, string> = {
   bank: 'Bank',
@@ -57,7 +62,7 @@ export const WalletsPage: React.FC = () => {
     setEditing(null)
     setNama('')
     setTipe('bank')
-    setSaldoAwal('0')
+    setSaldoAwal('')
     setParentId('')
     setIkon('Rp')
     setSaveError('')
@@ -68,7 +73,7 @@ export const WalletsPage: React.FC = () => {
     setEditing(w)
     setNama(w.nama)
     setTipe(w.tipe)
-    setSaldoAwal(String(w.saldo_awal))
+    setSaldoAwal(w.saldo_awal === 0 ? '' : formatRupiahInput(w.saldo_awal, true))
     setParentId(w.parent_id || '')
     setIkon(w.ikon)
     setSaveError('')
@@ -82,7 +87,7 @@ export const WalletsPage: React.FC = () => {
       setSaveError('Nama dompet tidak boleh kosong.')
       return
     }
-    const num = parseInt(saldoAwal.replace(/[^\d-]/g, ''), 10) || 0
+    const num = parseRupiahInput(saldoAwal, true)
 
     setSaving(true)
     try {
@@ -396,15 +401,22 @@ export const WalletsPage: React.FC = () => {
             <label htmlFor="w-saldo" className="block text-xs font-semibold text-cashly-muted mb-1">
               Saldo awal atau penyesuaian (Rp)
             </label>
-            <input
-              id="w-saldo"
-              type="number"
-              value={saldoAwal}
-              onChange={(e) => setSaldoAwal(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold text-base"
-            />
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-num font-semibold text-cashly-muted">
+                Rp
+              </span>
+              <input
+                id="w-saldo"
+                type="text"
+                inputMode={tipe === 'kartu_kredit' ? 'text' : 'numeric'}
+                placeholder="0"
+                value={saldoAwal}
+                onChange={(e) => setSaldoAwal(formatRupiahInput(e.target.value, true))}
+                className="w-full min-h-[46px] pl-11 pr-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold text-base text-cashly-ink focus:border-primary-700 focus:bg-white"
+              />
+            </div>
             <p className="text-[11px] text-cashly-muted mt-1">
-              Untuk kartu kredit, masukkan angka negatif untuk tagihan berjalan (mis. -500000).
+              Untuk kartu kredit, masukkan angka negatif untuk tagihan berjalan (mis. -500.000).
             </p>
           </div>
 

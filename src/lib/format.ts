@@ -7,6 +7,26 @@ export function formatRupiah(amount: number, hidden = false, showSign = false): 
   return `Rp${formatted}`
 }
 
+export function formatRupiahInput(raw: string | number, allowNegative = false): string {
+  const str = String(raw ?? '').trim()
+  if (!str) return ''
+  const isNeg = allowNegative && str.startsWith('-')
+  const digits = str.replace(/\D/g, '')
+  if (!digits) return isNeg ? '-' : ''
+  const formatted = new Intl.NumberFormat('id-ID').format(Number(digits))
+  return isNeg ? `-${formatted}` : formatted
+}
+
+export function parseRupiahInput(formatted: string, allowNegative = false): number {
+  const str = String(formatted ?? '').trim()
+  if (!str) return 0
+  const isNeg = allowNegative && str.startsWith('-')
+  const digits = str.replace(/\D/g, '')
+  if (!digits) return 0
+  const num = parseInt(digits, 10) || 0
+  return isNeg ? -num : num
+}
+
 export function formatCompactRupiah(amount: number, hidden = false): string {
   if (hidden) return '•••'
   const sign = amount < 0 ? '-' : amount > 0 ? '+' : ''

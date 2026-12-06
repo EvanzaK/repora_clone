@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { Calendar, Lightbulb, Play, Plus, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatDateReadable, formatRupiah, getTodayISO } from '../lib/format'
+import {
+  formatDateReadable,
+  formatRupiah,
+  formatRupiahInput,
+  getTodayISO,
+  parseRupiahInput,
+} from '../lib/format'
 import { RecurringRule, TransactionType } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -52,7 +58,7 @@ export const AutomationPage: React.FC = () => {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
-    const num = parseInt(nominal.replace(/\D/g, ''), 10) || 0
+    const num = parseRupiahInput(nominal)
     if (!nama.trim()) {
       setFormError('Masukkan nama jadwal terlebih dahulu.')
       return
@@ -313,11 +319,12 @@ export const AutomationPage: React.FC = () => {
             </label>
             <input
               id="rec-nom"
-              type="number"
+              type="text"
+              inputMode="numeric"
               required
-              placeholder="250000"
+              placeholder="250.000"
               value={nominal}
-              onChange={(e) => setNominal(e.target.value)}
+              onChange={(e) => setNominal(formatRupiahInput(e.target.value))}
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-cashly-border bg-cashly-bg font-num font-bold"
             />
           </div>
