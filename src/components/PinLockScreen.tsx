@@ -51,24 +51,6 @@ export const PinLockScreen: React.FC = () => {
     setError('')
   }, [checking])
 
-  // Sync iOS status bar / Dynamic Island tint & page background seamlessly with the dark emerald vault
-  useEffect(() => {
-    const metaTheme = document.querySelector('meta[name="theme-color"]')
-    const prevTheme = metaTheme?.getAttribute('content') || '#F8FAFC'
-    const prevHtmlBg = document.documentElement.style.backgroundColor
-    const prevBodyBg = document.body.style.backgroundColor
-
-    metaTheme?.setAttribute('content', '#06534B')
-    document.documentElement.style.backgroundColor = '#06534B'
-    document.body.style.backgroundColor = '#06534B'
-
-    return () => {
-      metaTheme?.setAttribute('content', prevTheme)
-      document.documentElement.style.backgroundColor = prevHtmlBg
-      document.body.style.backgroundColor = prevBodyBg
-    }
-  }, [])
-
   useEffect(() => {
     if (forgotOpen) return
     const onKeyDown = (e: KeyboardEvent) => {

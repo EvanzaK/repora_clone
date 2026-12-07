@@ -2,7 +2,7 @@
   "name": "Cashly - Pencatatan Keuangan Pribadi",
   "short_name": "Cashly",
   "description": "Aplikasi pencatatan dan perencanaan keuangan pribadi berbasis web dengan asisten chat AI.",
-  "theme_color": "#013233",
+  "theme_color": "#F8FAFC",
   "background_color": "#F8FAFC",
   "display": "standalone",
   "orientation": "portrait",

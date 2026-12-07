@@ -49,8 +49,8 @@ export const Layout: React.FC = () => {
   return (
     <div className="min-h-[100dvh] bg-cashly-bg flex flex-col items-center">
       <div className="w-full max-w-md lg:max-w-3xl min-h-[100dvh] flex flex-col relative safe-pb-main">
-        {/* Clean Cashly v2 Top Bar with iOS Dynamic Island safe-area padding */}
-        <header className="sticky top-0 z-30 bg-cashly-bg/95 backdrop-blur-md border-b border-[#EDF2F5] px-4 pb-2.5 safe-pt-header flex items-center justify-between">
+        {/* Clean Cashly v2 Top Bar seamlessly matching iOS Dynamic Island color */}
+        <header className="sticky top-0 z-30 bg-cashly-bg border-b border-[#EDF2F5] px-4 pb-2.5 safe-pt-header flex items-center justify-between">
           <NavLink
             to="/"
             className="flex items-center gap-2.5 min-h-[42px] pr-2 rounded-xl"

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CashlyProvider, useCashly } from './context/CashlyContext'
 import { Layout } from './components/Layout'
@@ -18,8 +18,26 @@ import { ReportsPage } from './pages/ReportsPage'
 import { AutomationPage } from './pages/AutomationPage'
 import { ProfilePage } from './pages/ProfilePage'
 
+function syncSystemBarColor(color: string) {
+  document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove())
+  const meta = document.createElement('meta')
+  meta.name = 'theme-color'
+  meta.content = color
+  document.head.appendChild(meta)
+  document.documentElement.style.backgroundColor = color
+  document.body.style.backgroundColor = color
+}
+
 const AppRoutes: React.FC = () => {
   const { loading, isAuthenticated, passwordRecovery, appPinEnabled, pinUnlocked } = useCashly()
+
+  const isAuthScreen = !loading && (!isAuthenticated || passwordRecovery)
+  const isPinScreen = !loading && isAuthenticated && !passwordRecovery && appPinEnabled && !pinUnlocked
+
+  useEffect(() => {
+    const color = isPinScreen ? '#06534B' : isAuthScreen ? '#FFFFFF' : '#F8FAFC'
+    syncSystemBarColor(color)
+  }, [isAuthScreen, isPinScreen])
 
   if (loading) {
     return (
