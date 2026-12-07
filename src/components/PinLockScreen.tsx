@@ -51,6 +51,24 @@ export const PinLockScreen: React.FC = () => {
     setError('')
   }, [checking])
 
+  // Sync iOS status bar / Dynamic Island tint & page background seamlessly with the dark emerald vault
+  useEffect(() => {
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    const prevTheme = metaTheme?.getAttribute('content') || '#F8FAFC'
+    const prevHtmlBg = document.documentElement.style.backgroundColor
+    const prevBodyBg = document.body.style.backgroundColor
+
+    metaTheme?.setAttribute('content', '#06534B')
+    document.documentElement.style.backgroundColor = '#06534B'
+    document.body.style.backgroundColor = '#06534B'
+
+    return () => {
+      metaTheme?.setAttribute('content', prevTheme)
+      document.documentElement.style.backgroundColor = prevHtmlBg
+      document.body.style.backgroundColor = prevBodyBg
+    }
+  }, [])
+
   useEffect(() => {
     if (forgotOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -81,8 +99,8 @@ export const PinLockScreen: React.FC = () => {
   }
 
   return (
-    <main className="min-h-[100dvh] emerald-vault text-white flex flex-col items-center">
-      <div className="w-full max-w-sm flex-1 flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+3rem)] pb-[calc(env(safe-area-inset-bottom,0px)+2rem)]">
+    <main className="fixed inset-0 z-50 min-h-[100dvh] emerald-vault text-white flex flex-col items-center overflow-y-auto">
+      <div className="w-full max-w-sm flex-1 flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+2.25rem)] pb-[calc(env(safe-area-inset-bottom,0px)+2rem)]">
         {/* Top Group: Logo -> Masukkan PIN Anda -> PIN Dots -> Lupa PIN? (ABOVE keypad) */}
         <section className="flex flex-col items-center text-center pt-4">
           <CashlyLeafBadge size="md" variant="vault" />

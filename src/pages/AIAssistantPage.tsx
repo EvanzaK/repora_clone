@@ -310,7 +310,7 @@ export const AIAssistantPage: React.FC = () => {
           <button
             type="button"
             onClick={clearAIChat}
-            className="w-9 h-9 rounded-full bg-white border border-[#EDF2F5] shadow-card text-cashly-muted hover:text-primary-700 hover:bg-primary-50 flex items-center justify-center transition-colors"
+            className="w-9 h-9 rounded-full bg-white border border-[#E6EEF0] text-cashly-muted hover:text-primary-700 hover:bg-primary-50 flex items-center justify-center transition-colors"
             aria-label="Mulai percakapan baru"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />

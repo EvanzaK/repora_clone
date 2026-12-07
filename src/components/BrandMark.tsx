@@ -42,8 +42,8 @@ export const CashlyLeafBadge: React.FC<LeafBadgeProps> = ({
   const ico = size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-8 h-8' : 'w-7 h-7'
   const bg =
     variant === 'vault'
-      ? 'bg-[#058866] shadow-[0_6px_18px_rgba(1,36,32,0.45)]'
-      : 'bg-gradient-to-br from-[#023938] to-[#08574A] shadow-[0_8px_20px_rgba(1,50,51,0.28)]'
+      ? 'bg-[#058866]'
+      : 'bg-gradient-to-br from-[#023938] to-[#08574A]'
 
   return (
     <span

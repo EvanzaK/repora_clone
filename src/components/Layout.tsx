@@ -71,7 +71,7 @@ export const Layout: React.FC = () => {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="w-10 h-10 rounded-full bg-white border border-[#EDF2F5] shadow-card flex items-center justify-center text-cashly-ink hover:bg-primary-50 active:bg-primary-100 transition-colors"
+              className="w-10 h-10 rounded-full bg-white border border-[#E6EEF0] flex items-center justify-center text-cashly-ink hover:bg-primary-50 active:bg-primary-100 transition-colors"
               aria-label="Buka panduan penggunaan"
             >
               <BookOpen className="w-4 h-4" aria-hidden="true" />
@@ -80,10 +80,10 @@ export const Layout: React.FC = () => {
               type="button"
               onClick={() => setInfoOpen((v) => !v)}
               aria-expanded={infoOpen}
-              className={`w-10 h-10 rounded-full border shadow-card flex items-center justify-center transition-colors ${
+              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${
                 infoOpen
                   ? 'bg-primary-100 border-primary-200 text-primary-700'
-                  : 'bg-white border-[#EDF2F5] text-cashly-ink hover:bg-primary-50'
+                  : 'bg-white border-[#E6EEF0] text-cashly-ink hover:bg-primary-50'
               }`}
               aria-label="Info status aplikasi"
             >

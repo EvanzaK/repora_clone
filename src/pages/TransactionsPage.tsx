@@ -192,7 +192,7 @@ export const TransactionsPage: React.FC = () => {
           <button
             type="button"
             onClick={exportTransactionsCSV}
-            className="w-10 h-10 rounded-full bg-white border border-[#EDF2F5] shadow-card flex items-center justify-center text-cashly-ink hover:bg-primary-50 transition-colors"
+            className="w-10 h-10 rounded-full bg-white border border-[#E6EEF0] flex items-center justify-center text-cashly-ink hover:bg-primary-50 transition-colors"
             aria-label="Ekspor transaksi ke CSV"
           >
             <Download className="w-4 h-4" aria-hidden="true" />

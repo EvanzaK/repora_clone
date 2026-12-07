@@ -136,12 +136,11 @@
 .emerald-hero,
 .navy-ledger {
   background: linear-gradient(135deg, #013233 0%, #023938 52%, #08574a 100%);
-  box-shadow: 0 12px 28px -6px rgba(1, 50, 51, 0.28);
+  box-shadow: 0 2px 10px rgba(1, 50, 51, 0.08);
 }
 
 .emerald-cta {
   background: linear-gradient(90deg, #023938 0%, #08574a 100%);
-  box-shadow: 0 6px 16px -4px rgba(1, 50, 51, 0.28);
 }
 
 .emerald-cta:hover:not(:disabled) {
@@ -149,19 +148,18 @@
 }
 
 .emerald-vault {
-  background: linear-gradient(155deg, #06534b 0%, #034e47 50%, #043232 100%);
+  background: linear-gradient(180deg, #06534b 0%, #034e47 52%, #043232 100%);
 }
 
 .emerald-fab {
   background: linear-gradient(135deg, #013233 0%, #08574a 100%);
-  box-shadow: 0 6px 16px rgba(1, 50, 51, 0.32);
 }
 
 .cashly-card {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #edf2f5;
-  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 
 @media (prefers-reduced-motion: no-preference) {
