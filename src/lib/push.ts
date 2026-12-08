@@ -111,13 +111,13 @@ export function serializePushSubscription(sub: PushSubscription): SerializedPush
 export async function subscribeDeviceToPush(vapidPublicKey: string): Promise<SerializedPushSub> {
   if (!isSecureOriginForPush()) {
     throw new Error(
-      'Notifikasi Push hanya bisa diaktifkan di alamat HTTPS (seperti https://cashly-rose.vercel.app) atau localhost.'
+      'Notifikasi Push hanya bisa diaktifkan di alamat HTTPS (seperti https://rupera-digital.vercel.app) atau localhost.'
     )
   }
 
   if (isIOSDevice() && !isStandalonePWA()) {
     throw new Error(
-      'Khusus iPhone: buka https://cashly-rose.vercel.app di Safari, pilih Share -> Add to Home Screen, lalu buka dari ikon Home Screen untuk mengaktifkan notifikasi.'
+      'Khusus iPhone: buka https://rupera-digital.vercel.app di Safari, pilih Share -> Add to Home Screen, lalu buka dari ikon Home Screen untuk mengaktifkan notifikasi.'
     )
   }
 
