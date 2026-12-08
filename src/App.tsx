@@ -18,15 +18,7 @@ import { ReportsPage } from './pages/ReportsPage'
 import { AutomationPage } from './pages/AutomationPage'
 import { ProfilePage } from './pages/ProfilePage'
 
-function syncSystemBarColor(color: string) {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove())
-  const meta = document.createElement('meta')
-  meta.name = 'theme-color'
-  meta.content = color
-  document.head.appendChild(meta)
-  document.documentElement.style.backgroundColor = color
-  document.body.style.backgroundColor = color
-}
+import { setBaseSystemBarColor } from './lib/systemBar'
 
 const AppRoutes: React.FC = () => {
   const { loading, isAuthenticated, passwordRecovery, appPinEnabled, pinUnlocked } = useCashly()
@@ -36,7 +28,7 @@ const AppRoutes: React.FC = () => {
 
   useEffect(() => {
     const color = isPinScreen ? '#06534B' : isAuthScreen ? '#FFFFFF' : '#F8FAFC'
-    syncSystemBarColor(color)
+    setBaseSystemBarColor(color)
   }, [isAuthScreen, isPinScreen])
 
   if (loading) {

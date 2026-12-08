@@ -17,6 +17,7 @@ import { useCashly } from '../context/CashlyContext'
 import { ManualTxModal } from './ManualTxModal'
 import { GuideModal } from './GuideModal'
 import { CashlyLeafBadge } from './BrandMark'
+import { registerOverlay, unregisterOverlay } from '../lib/systemBar'
 import { TransactionType } from '../types'
 
 export const Layout: React.FC = () => {
@@ -33,11 +34,15 @@ export const Layout: React.FC = () => {
 
   useEffect(() => {
     if (!fabOpen) return
+    registerOverlay()
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setFabOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      unregisterOverlay()
+    }
   }, [fabOpen])
 
   const openManual = (type: TransactionType) => {
@@ -136,7 +141,7 @@ export const Layout: React.FC = () => {
         {/* FAB Quick Action Sheet */}
         {fabOpen && (
           <div
-            className="fixed inset-0 z-40 bg-[#013233]/45 backdrop-blur-[2px] flex items-end justify-center pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] px-4"
+            className="fixed inset-0 z-40 bg-[#0F172A]/45 flex items-end justify-center pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] px-4"
             onClick={() => setFabOpen(false)}
             role="presentation"
           >

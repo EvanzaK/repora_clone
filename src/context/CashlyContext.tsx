@@ -900,20 +900,31 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const deleteWallet = async (id: string) => {
-    const usedCount = state.transactions.filter(
-      (t) => t.wallet_id === id || t.wallet_tujuan_id === id
+    // Hanya transaksi aktif (belum dihapus ke Tempat Sampah) yang menahan penghapusan dompet
+    const activeUsedCount = state.transactions.filter(
+      (t) => !t.deleted_at && (t.wallet_id === id || t.wallet_tujuan_id === id)
     ).length
-    if (usedCount > 0) {
+    if (activeUsedCount > 0) {
       throw new Error(
-        `Dompet masih dipakai oleh ${usedCount} transaksi. Hapus transaksinya dulu sebelum menghapus dompet.`
+        `Dompet masih dipakai oleh ${activeUsedCount} transaksi aktif. Hapus transaksinya dulu sebelum menghapus dompet.`
       )
     }
     if (mode === 'supabase' && supabase) {
+      // Bersihkan transaksi yang sudah dihapus ke Tempat Sampah agar FK ON DELETE RESTRICT tidak memblokir
+      const { error: purgeErr } = await supabase
+        .from('transactions')
+        .delete()
+        .not('deleted_at', 'is', null)
+        .or(`wallet_id.eq.${id},wallet_tujuan_id.eq.${id}`)
+      if (purgeErr && !purgeErr.message.toLowerCase().includes('deleted_at')) {
+        throw new Error(purgeErr.message)
+      }
+
       const { error } = await supabase.from('wallets').delete().eq('id', id)
       if (error) {
         if (error.code === '23503') {
           throw new Error(
-            'Dompet tidak bisa dihapus karena masih terhubung dengan transaksi atau aturan automasi.'
+            'Dompet masih terhubung dengan data lain di server. Kosongkan Tempat Sampah atau hapus aturan automasi terkait terlebih dahulu.'
           )
         }
         throw new Error(error.message)
@@ -922,6 +933,9 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setState((prev) => ({
       ...prev,
       wallets: prev.wallets.filter((w) => w.id !== id),
+      transactions: prev.transactions.filter(
+        (t) => !(Boolean(t.deleted_at) && (t.wallet_id === id || t.wallet_tujuan_id === id))
+      ),
       profile:
         prev.profile.dompet_default_id === id
           ? { ...prev.profile, dompet_default_id: null }

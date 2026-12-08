@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { registerOverlay, unregisterOverlay } from '../lib/systemBar'
 
 interface ModalProps {
   open: boolean
@@ -9,20 +11,29 @@ interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) => {
+  const [stackDepth, setStackDepth] = useState(1)
+
   useEffect(() => {
     if (!open) return
+    const depth = registerOverlay()
+    setStackDepth(depth)
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      unregisterOverlay()
+    }
   }, [open, onClose])
 
   if (!open) return null
 
-  return (
+  const overlayContent = (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#013233]/45 backdrop-blur-[2px] p-0 sm:p-4"
+      className={`fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4 ${
+        stackDepth > 1 ? 'z-[70] bg-[#0F172A]/20' : 'z-[60] bg-[#0F172A]/45'
+      }`}
       onClick={onClose}
       role="presentation"
     >
@@ -48,4 +59,6 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) 
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(overlayContent, document.body) : overlayContent
 }
