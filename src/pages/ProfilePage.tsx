@@ -31,6 +31,7 @@ import { Modal } from '../components/Modal'
 import { formatDateReadable, formatRupiah } from '../lib/format'
 import { generateId } from '../lib/id'
 import { isIOSDevice, isStandalonePWA } from '../lib/push'
+import { usePwaInstall } from '../lib/pwaInstall'
 import { CategoryGroup, ReportRangeOption, TextSizeOption } from '../types'
 
 type ActiveSheet =
@@ -91,6 +92,7 @@ function getDeviceInfo(): { browser: string; os: string } {
 }
 
 export const ProfilePage: React.FC = () => {
+  const { canInstall, promptInstall } = usePwaInstall()
   const {
     mode,
     profile,
@@ -1141,6 +1143,32 @@ export const ProfilePage: React.FC = () => {
             </span>
             <ChevronRight className="w-4 h-4 text-[#8FA0B5] shrink-0" aria-hidden="true" />
           </button>
+
+          {canInstall && (
+            <button
+              type="button"
+              onClick={() => {
+                promptInstall().catch(() => {})
+              }}
+              className="w-full min-h-[52px] px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFD] active:bg-primary-50 text-left transition-colors"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span
+                  className="w-8 h-8 rounded-[9px] bg-primary-50 text-primary-500 flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <Smartphone className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-semibold text-primary-900 truncate">
+                  Pasang Aplikasi di Layar Utama
+                </span>
+              </span>
+              <span className="flex items-center gap-1 shrink-0">
+                <span className="text-xs font-semibold text-primary-700">Instal</span>
+                <ChevronRight className="w-4 h-4 text-[#8FA0B5]" aria-hidden="true" />
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

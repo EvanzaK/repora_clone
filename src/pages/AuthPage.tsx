@@ -1,10 +1,12 @@
 import React, { useState } from 'react'
-import { Eye, EyeOff, Lock, Mail, User as UserIcon } from 'lucide-react'
+import { Download, Eye, EyeOff, Lock, Mail, User as UserIcon } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { AuthCornerWaves, CashlyLeafBadge } from '../components/BrandMark'
+import { usePwaInstall } from '../lib/pwaInstall'
 
 export const AuthPage: React.FC = () => {
   const { mode, passwordRecovery, signIn, signUp, resetPassword, updatePassword } = useCashly()
+  const { canInstall, promptInstall } = usePwaInstall()
   const [tab, setTab] = useState<'login' | 'register' | 'forgot'>('login')
   const [nama, setNama] = useState('')
   const [email, setEmail] = useState('')
@@ -323,6 +325,21 @@ export const AuthPage: React.FC = () => {
                   </button>
                 </p>
               )}
+            </div>
+          )}
+
+          {canInstall && !passwordRecovery && (
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  promptInstall().catch(() => {})
+                }}
+                className="w-full h-[46px] rounded-[14px] bg-[#F8FAFC] hover:bg-[#EEF6F3] border border-[#DCE5E2] text-primary-800 font-heading font-semibold text-[13px] inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <Download className="w-4 h-4 text-primary-700" aria-hidden="true" />
+                <span>Pasang Aplikasi Rupera di HP</span>
+              </button>
             </div>
           )}
 

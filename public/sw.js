@@ -1,5 +1,14 @@
-const CACHE_NAME = 'rupera-shell-v8'
-const CORE_ASSETS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
+const CACHE_NAME = 'rupera-shell-v9'
+const CORE_ASSETS = [
+  '/',
+  '/index.html',
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable-192.png',
+  '/icon-maskable-512.png',
+  '/apple-touch-icon.png',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
