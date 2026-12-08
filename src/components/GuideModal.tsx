@@ -4,7 +4,7 @@ import { Modal } from './Modal'
 
 export const GuideModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   return (
-    <Modal open={open} title="Panduan Singkat Cashly." onClose={onClose}>
+    <Modal open={open} title="Panduan Singkat Rupera." onClose={onClose}>
       <div className="space-y-3.5 text-sm text-primary-900">
         <div className="p-3.5 rounded-xl bg-cashly-bg border border-cashly-border">
           <div className="flex items-center gap-2 font-semibold text-primary-900 mb-1.5">

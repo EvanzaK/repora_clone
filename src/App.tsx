@@ -43,7 +43,7 @@ const AppRoutes: React.FC = () => {
     return (
       <main className="min-h-screen bg-cashly-bg flex flex-col items-center justify-center gap-3" role="status" aria-live="polite">
         <CashlyLeafBadge size="md" />
-        <span className="text-xs font-semibold text-cashly-muted">Memuat data Cashly...</span>
+        <span className="text-xs font-semibold text-cashly-muted">Memuat data Rupera...</span>
       </main>
     )
   }

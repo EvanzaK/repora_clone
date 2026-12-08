@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import {
   Banknote,
   Briefcase,
@@ -33,42 +33,75 @@ export const CashlyLeafBadge: React.FC<LeafBadgeProps> = ({
   variant = 'obsidian',
   className = '',
 }) => {
+  const uid = useId().replace(/:/g, '')
   const box =
     size === 'sm'
       ? 'w-8 h-8 rounded-[10px]'
       : size === 'lg'
         ? 'w-16 h-16 rounded-[18px]'
         : 'w-14 h-14 rounded-[16px]'
-  const ico = size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-8 h-8' : 'w-7 h-7'
-  const bg =
+  const frame =
     variant === 'vault'
-      ? 'bg-[#058866]'
-      : 'bg-gradient-to-br from-[#023938] to-[#08574A]'
+      ? 'ring-1 ring-[#34D399]/35'
+      : ''
 
   return (
     <span
-      className={`${box} ${bg} inline-flex items-center justify-center shrink-0 ${className}`}
+      className={`${box} ${frame} inline-flex items-center justify-center shrink-0 overflow-hidden ${className}`}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 24 24" fill="none" className={ico}>
-        <path
-          d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"
-          stroke="#FFFFFF"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      <svg viewBox="0 0 120 120" fill="none" className="w-full h-full">
+        <defs>
+          <linearGradient id={`rpBg-${uid}`} x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stopColor="#011719" />
+            <stop offset="65%" stopColor="#012B2D" />
+            <stop offset="100%" stopColor="#034840" />
+          </linearGradient>
+          <radialGradient id={`rpGlow-${uid}`} cx="0.78" cy="0.82" r="0.65">
+            <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#011719" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`rpEmerald-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#34D399" />
+            <stop offset="100%" stopColor="#059669" />
+          </linearGradient>
+          <filter id={`rpShadow-${uid}`} x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="3.5" stdDeviation="3" floodColor="#000E0F" floodOpacity="0.7" />
+          </filter>
+        </defs>
+        <rect width="120" height="120" fill={`url(#rpBg-${uid})`} />
+        <rect width="120" height="120" fill={`url(#rpGlow-${uid})`} />
+        <rect
+          x="1.5"
+          y="1.5"
+          width="117"
+          height="117"
+          rx="26"
+          fill="none"
+          stroke="#34D399"
+          strokeOpacity="0.32"
+          strokeWidth="1.5"
         />
         <path
-          d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"
+          d="M52 65 C65 65 75 73 84.5 89.5"
+          stroke={`url(#rpEmerald-${uid})`}
+          strokeWidth="15"
+          strokeLinecap="round"
+        />
+        <path
+          d="M36 89.5 V50 C36 35.5 46.5 27.5 61.5 27.5 C75.8 27.5 85 35.2 85 46.5 C85 57.8 75.8 64.5 61.5 64.5 H49.5"
           stroke="#FFFFFF"
-          strokeWidth="2.2"
+          strokeWidth="15"
           strokeLinecap="round"
           strokeLinejoin="round"
+          filter={`url(#rpShadow-${uid})`}
         />
       </svg>
     </span>
   )
 }
+
+export const RuperaBrandBadge = CashlyLeafBadge
 
 export const AuthCornerWaves: React.FC = () => (
   <>

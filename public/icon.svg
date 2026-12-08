@@ -1,19 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#013233"/>
-      <stop offset="52%" stop-color="#023938"/>
-      <stop offset="100%" stop-color="#08574A"/>
+    <linearGradient id="rpBg" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#011719"/>
+      <stop offset="65%" stop-color="#012B2D"/>
+      <stop offset="100%" stop-color="#034840"/>
     </linearGradient>
-    <radialGradient id="glow" cx="82%" cy="18%" r="48%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    <radialGradient id="rpGlow" cx="78%" cy="82%" r="65%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#011719" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="rpEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="rpShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000E0F" flood-opacity="0.7"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
-  <g transform="translate(116,116) scale(11.67)" fill="none" stroke="#FFFFFF" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
-    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+  <rect width="512" height="512" rx="116" fill="url(#rpBg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#rpGlow)"/>
+  <rect x="6" y="6" width="500" height="500" rx="110" fill="none" stroke="#34D399" stroke-opacity="0.32" stroke-width="6"/>
+  <g transform="scale(4.266667)">
+    <path d="M52 65 C65 65 75 73 84.5 89.5" stroke="url(#rpEmerald)" stroke-width="15" stroke-linecap="round"/>
+    <path d="M36 89.5 V50 C36 35.5 46.5 27.5 61.5 27.5 C75.8 27.5 85 35.2 85 46.5 C85 57.8 75.8 64.5 61.5 64.5 H49.5" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" filter="url(#rpShadow)"/>
   </g>
 </svg>

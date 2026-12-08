@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cashly-shell-v7'
+const CACHE_NAME = 'rupera-shell-v8'
 const CORE_ASSETS = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
           const cached = await caches.match('/index.html')
           return (
             cached ||
-            new Response('Cashly sedang offline. Periksa koneksi internetmu lalu muat ulang.', {
+            new Response('Rupera sedang offline. Periksa koneksi internetmu lalu muat ulang.', {
               status: 503,
               headers: { 'Content-Type': 'text/plain; charset=utf-8' },
             })
@@ -95,8 +95,8 @@ self.addEventListener('fetch', (event) => {
 // ==================== WEB PUSH NOTIFICATIONS (iOS 16.4+ PWA & Android) ====================
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Cashly.',
-    body: 'Ada pengingat baru dari Cashly.',
+    title: 'Rupera.',
+    body: 'Ada pengingat baru dari Rupera.',
     url: '/',
     tag: 'cashly-notif',
   }

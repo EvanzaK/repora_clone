@@ -241,7 +241,7 @@ function createWelcomeMessages(): AIMessage[] {
     {
       id: 'welcome-ai',
       role: 'assistant',
-      isi: 'Halo, saya **Cashly AI**.\nKetik aktivitas keuanganmu seperti chat biasa, misalnya:\n- *"kopi 18rb pakai gopay"*\n- *"beli bensin 20rb bca, parkir 2rb tunai"*\n- *"gajian 5jt masuk bca"*\n- *"pengeluaran makan bulan ini berapa?"*\n\nSetiap catatan akan selalu meminta **konfirmasi** darimu sebelum disimpan.',
+      isi: 'Halo, saya **Rupera AI**.\nKetik aktivitas keuanganmu seperti chat biasa, misalnya:\n- *"kopi 18rb pakai gopay"*\n- *"beli bensin 20rb bca, parkir 2rb tunai"*\n- *"gajian 5jt masuk bca"*\n- *"pengeluaran makan bulan ini berapa?"*\n\nSetiap catatan akan selalu meminta **konfirmasi** darimu sebelum disimpan.',
       status: 'info',
       provider: isSupabaseConfigured ? 'cloudflare' : 'lokal',
       created_at: new Date().toISOString(),
@@ -1360,7 +1360,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }))
     } catch (err) {
       const reason = err instanceof Error && err.message ? err.message : 'Layanan AI sedang sibuk.'
-      console.error('Cashly AI error:', err)
+      console.error('Rupera AI error:', err)
       const errMsg: AIMessage = {
         id: generateId(),
         role: 'assistant',
@@ -1536,7 +1536,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `cashly-transaksi-${getTodayISO()}.csv`
+    a.download = `rupera-transaksi-${getTodayISO()}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -1668,7 +1668,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const sendTestPush = async (): Promise<{ sent: number; failed: number }> => {
     if (mode !== 'supabase' || !supabase) {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        new Notification('Cashly.', {
+        new Notification('Rupera.', {
           body: 'Notifikasi uji lokal aktif.',
           icon: '/icon-192.png',
         })
@@ -1882,15 +1882,15 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     if (imported === 0) {
-      throw new Error('Tidak ada baris transaksi valid yang bisa diimpor (cek format CSV Cashly).')
+      throw new Error('Tidak ada baris transaksi valid yang bisa diimpor (cek format CSV Rupera).')
     }
     return { imported, skipped }
   }
 
   const exportBackupJSON = () => {
     const backup = {
-      app: 'Cashly',
-      version: '1.0',
+      app: 'Rupera',
+      version: '2.0',
       exported_at: new Date().toISOString(),
       profile: {
         nama: state.profile.nama,
@@ -1916,7 +1916,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `cashly-backup-${getTodayISO()}.json`
+    a.download = `rupera-backup-${getTodayISO()}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -1930,8 +1930,8 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch {
       throw new Error('File backup bukan JSON yang valid.')
     }
-    if (!parsed || parsed.app !== 'Cashly' || !Array.isArray(parsed.wallets)) {
-      throw new Error('Format file backup Cashly tidak dikenali.')
+    if (!parsed || (parsed.app !== 'Rupera' && parsed.app !== 'Cashly') || !Array.isArray(parsed.wallets)) {
+      throw new Error('Format file backup Rupera tidak dikenali.')
     }
 
     if (Array.isArray(parsed.ai_aliases)) {

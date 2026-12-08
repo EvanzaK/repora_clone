@@ -41,7 +41,7 @@ const MORE_FEATURES = [
   { label: 'Utang', path: '/utang', icon: HandCoins, bg: 'bg-[#FFE4E6]', fg: 'text-[#E11D48]' },
   { label: 'Arus Kas', path: '/transaksi', icon: ArrowLeftRight, bg: 'bg-[#F3E8FF]', fg: 'text-[#7C3AED]' },
   { label: 'Automasi', path: '/automasi', icon: Repeat, bg: 'bg-[#FEF3C7]', fg: 'text-[#D97706]' },
-  { label: 'Cashly AI', path: '/ai', icon: MessageSquareText, bg: 'bg-[#E3F7F1]', fg: 'text-[#023938]' },
+  { label: 'Rupera AI', path: '/ai', icon: MessageSquareText, bg: 'bg-[#E3F7F1]', fg: 'text-[#023938]' },
 ]
 
 export const DashboardPage: React.FC = () => {
@@ -209,7 +209,7 @@ export const DashboardPage: React.FC = () => {
           className="h-10 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-primary-700 font-heading font-semibold text-xs flex items-center gap-1.5 transition-colors shrink-0"
         >
           <MessageSquareText className="w-4 h-4" aria-hidden="true" />
-          Cashly AI
+          Rupera AI
         </button>
       </div>
 
@@ -367,7 +367,7 @@ export const DashboardPage: React.FC = () => {
                 Belum ada transaksi tercatat
               </p>
               <p className="text-xs text-cashly-muted">
-                Mulai catat pengeluaran atau pemasukan pertamamu lewat Cashly AI.
+                Mulai catat pengeluaran atau pemasukan pertamamu lewat Rupera AI.
               </p>
               <button
                 type="button"

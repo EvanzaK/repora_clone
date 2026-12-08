@@ -444,7 +444,7 @@ export const TransactionsPage: React.FC = () => {
           <p className="text-xs text-cashly-muted">
             {hasActiveFilter
               ? 'Atur ulang filter pencarian untuk melihat catatan lainnya.'
-              : 'Tambahkan transaksi pertamamu secara manual atau melalui Cashly AI.'}
+              : 'Tambahkan transaksi pertamamu secara manual atau melalui Rupera AI.'}
           </p>
           <div className="pt-1">
             {hasActiveFilter ? (

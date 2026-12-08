@@ -26,6 +26,7 @@ import {
   Wallet as WalletIcon,
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
+import { RuperaBrandBadge } from '../components/BrandMark'
 import { Modal } from '../components/Modal'
 import { formatDateReadable, formatRupiah } from '../lib/format'
 import { generateId } from '../lib/id'
@@ -1154,7 +1155,7 @@ export const ProfilePage: React.FC = () => {
                 <Info className="w-4 h-4" />
               </span>
               <span className="text-sm font-semibold text-primary-900 truncate">
-                Tentang Cashly
+                Tentang Rupera
               </span>
             </span>
             <span className="flex items-center gap-1 shrink-0">
@@ -1483,7 +1484,7 @@ export const ProfilePage: React.FC = () => {
 
           {isIOSDevice() && !isStandalonePWA() && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-cashly-warning leading-relaxed">
-              <b>Khusus iPhone:</b> Agar notifikasi Lock Screen &amp; suara bisa aktif, buka Cashly di Safari lalu pilih <b>Share &rarr; Add to Home Screen</b>, kemudian buka dari ikon Home Screen.
+              <b>Khusus iPhone:</b> Agar notifikasi Lock Screen &amp; suara bisa aktif, buka Rupera di Safari lalu pilih <b>Share &rarr; Add to Home Screen</b>, kemudian buka dari ikon Home Screen.
             </div>
           )}
 
@@ -1765,7 +1766,7 @@ export const ProfilePage: React.FC = () => {
       <Modal open={sheet === 'import'} title="Impor Data Transaksi (CSV)" onClose={closeSheet}>
         <div className="space-y-4">
           <p className="text-xs text-cashly-muted leading-relaxed">
-            Pilih file CSV dengan format kolom ekspor Cashly (Tanggal, Tipe, Judul, Kategori, Dompet, Nominal, Sumber, Catatan).
+            Pilih file CSV dengan format kolom ekspor Rupera (Tanggal, Tipe, Judul, Kategori, Dompet, Nominal, Sumber, Catatan).
           </p>
           <input
             ref={csvFileRef}
@@ -2047,20 +2048,18 @@ export const ProfilePage: React.FC = () => {
             <b>3. Privasi AI Assistant:</b> Pesan pencatatan diproses untuk mengekstrak draf transaksi dengan prinsip minimisasi data dan tidak digunakan untuk melatih model AI publik.
           </p>
           <p>
-            <b>4. Ketentuan Penggunaan:</b> Cashly adalah alat bantu pencatatan keuangan pribadi dan tidak menggantikan nasihat finansial atau pajak profesional.
+            <b>4. Ketentuan Penggunaan:</b> Rupera adalah alat bantu pencatatan keuangan pribadi dan tidak menggantikan nasihat finansial atau pajak profesional.
           </p>
         </div>
       </Modal>
 
-      {/* 16. Tentang Cashly */}
-      <Modal open={sheet === 'about'} title="Tentang Cashly." onClose={closeSheet}>
+      {/* 16. Tentang Rupera */}
+      <Modal open={sheet === 'about'} title="Tentang Rupera." onClose={closeSheet}>
         <div className="space-y-3 text-xs text-primary-900 leading-relaxed">
           <div className="flex items-center gap-3 p-3 rounded-xl bg-cashly-bg border border-cashly-border">
-            <span className="w-10 h-10 rounded-xl bg-primary-900 text-white font-bold text-lg flex items-center justify-center shrink-0">
-              C
-            </span>
+            <RuperaBrandBadge size="sm" />
             <div>
-              <div className="font-bold text-sm text-primary-900">Cashly. v1.0</div>
+              <div className="font-bold text-sm text-primary-900">Rupera. v2.0</div>
               <div className="text-cashly-muted">Asisten Pencatatan Keuangan Pribadi (PWA)</div>
             </div>
           </div>

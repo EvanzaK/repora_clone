@@ -54,11 +54,11 @@ export const Layout: React.FC = () => {
           <NavLink
             to="/"
             className="flex items-center gap-2.5 min-h-[42px] pr-2 rounded-xl"
-            aria-label="Ke halaman Beranda Cashly"
+            aria-label="Ke halaman Beranda Rupera"
           >
             <CashlyLeafBadge size="sm" />
             <span className="font-heading text-[19px] font-bold tracking-tight text-cashly-ink">
-              Cashly
+              Rupera
             </span>
             {mode === 'local' && (
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700">
@@ -173,7 +173,7 @@ export const Layout: React.FC = () => {
                   <MessageSquareText className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="font-heading font-semibold text-sm">Catat Lewat Cashly AI</div>
+                  <div className="font-heading font-semibold text-sm">Catat Lewat Rupera AI</div>
                   <div className="text-xs text-[#CBECE2]">
                     Ketik pesan singkat, konfirmasi sebelum tersimpan
                   </div>
@@ -272,7 +272,7 @@ export const Layout: React.FC = () => {
                 onClick={() => setFabOpen((v) => !v)}
                 aria-expanded={fabOpen}
                 className="w-12 h-12 rounded-full emerald-fab flex items-center justify-center text-white transition-transform hover:scale-[1.03] active:scale-95"
-                aria-label={fabOpen ? 'Tutup menu tambah' : 'Tambah transaksi atau buka Cashly AI'}
+                aria-label={fabOpen ? 'Tutup menu tambah' : 'Tambah transaksi atau buka Rupera AI'}
               >
                 {fabOpen ? (
                   <X className="w-5 h-5 stroke-[2.4]" aria-hidden="true" />

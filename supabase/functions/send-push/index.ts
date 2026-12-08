@@ -245,7 +245,7 @@ Deno.serve(async (req) => {
         const targetTime = prefs.jamPengingat || '20:00'
         if (prefs.pengingatHarian && hhmm >= targetTime && p.last_daily_push_date !== todayISO) {
           const r = await sendToSubscriptions(adminSupabase, userSubs, {
-            title: 'Pengingat Cashly.',
+            title: 'Pengingat Rupera.',
             body: `Halo ${p.nama || 'Pengguna'}, jangan lupa catat pengeluaran hari ini ya!`,
             url: '/ai',
             tag: `cashly-daily-${todayISO}`,
@@ -403,8 +403,8 @@ Deno.serve(async (req) => {
     }
 
     const result = await sendToSubscriptions(userSupabase, subs, {
-      title: 'Cashly.',
-      body: 'Notifikasi push aktif! Pengingat Cashly akan muncul di Lock Screen dengan suara perangkatmu.',
+      title: 'Rupera.',
+      body: 'Notifikasi push aktif! Pengingat Rupera akan muncul di Lock Screen dengan suara perangkatmu.',
       url: '/profil',
       tag: 'cashly-test',
     })

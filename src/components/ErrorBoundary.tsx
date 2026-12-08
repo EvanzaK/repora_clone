@@ -19,7 +19,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('Cashly runtime error:', error, info)
+    console.error('Rupera runtime error:', error, info)
   }
 
   render() {
@@ -39,7 +39,7 @@ export class ErrorBoundary extends React.Component<
               onClick={() => window.location.reload()}
               className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all"
             >
-              Muat Ulang Cashly
+              Muat Ulang Rupera
             </button>
           </section>
         </main>

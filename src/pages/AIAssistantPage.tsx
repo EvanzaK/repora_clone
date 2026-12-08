@@ -297,7 +297,7 @@ export const AIAssistantPage: React.FC = () => {
       {/* Header matching 08 - Cashly AI v2 */}
       <div className="flex items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <h1 className="font-heading text-[22px] font-bold text-cashly-ink truncate">Cashly AI</h1>
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink truncate">Rupera AI</h1>
           <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-semibold shrink-0">
             Beta
           </span>
@@ -328,7 +328,7 @@ export const AIAssistantPage: React.FC = () => {
             {/* Friendly Greeting Bubble */}
             <div className="mt-4 w-full max-w-[330px] rounded-[20px] bg-[#EEF4F7] px-5 py-4 text-center">
               <p className="font-heading font-semibold text-[14.5px] text-cashly-ink">
-                Halo! Aku Cashly AI
+                Halo! Aku Rupera AI
               </p>
               <p className="text-[13px] text-cashly-muted mt-1 leading-relaxed">
                 Ada yang bisa aku bantu hari ini? Catat transaksi atau tanyakan laporanmu langsung lewat chat.
@@ -402,7 +402,7 @@ export const AIAssistantPage: React.FC = () => {
         {aiSending && (
           <div className="flex justify-start" role="status" aria-live="polite">
             <div className="bg-white border border-[#EDF2F5] shadow-card rounded-2xl rounded-bl-md px-4 py-3 text-xs text-cashly-muted">
-              Menyiapkan jawaban Cashly AI...
+              Menyiapkan jawaban Rupera AI...
             </div>
           </div>
         )}
@@ -415,7 +415,7 @@ export const AIAssistantPage: React.FC = () => {
         className="bg-white rounded-full p-1.5 pl-4 border border-[#E2E8F0] shadow-card flex items-center gap-2"
       >
         <label htmlFor="ai-chat-input" className="sr-only">
-          Tanyakan sesuatu ke Cashly AI
+          Tanyakan sesuatu ke Rupera AI
         </label>
         <input
           id="ai-chat-input"
@@ -423,13 +423,13 @@ export const AIAssistantPage: React.FC = () => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Tanyakan sesuatu..."
-          className="flex-1 min-h-[42px] text-sm bg-transparent text-cashly-ink placeholder:text-[#94A3B8] focus:outline-none"
+          className="flex-1 min-w-0 min-h-[42px] text-sm bg-transparent text-cashly-ink placeholder:text-[#94A3B8] focus:outline-none"
         />
         <button
           type="submit"
           disabled={!input.trim() || aiSending}
           className="w-10 h-10 rounded-full emerald-fab text-white flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-40 shrink-0"
-          aria-label="Kirim pesan ke Cashly AI"
+          aria-label="Kirim pesan ke Rupera AI"
         >
           <Send className="w-4 h-4" aria-hidden="true" />
         </button>

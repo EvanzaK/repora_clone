@@ -16,6 +16,8 @@ export const GoalsPage: React.FC = () => {
   const [tanggalTarget, setTanggalTarget] = useState('2028-12-31')
   const [topupGoalId, setTopupGoalId] = useState<string | null>(null)
   const [topupAmount, setTopupAmount] = useState('')
+  const [topupSaving, setTopupSaving] = useState(false)
+  const [topupError, setTopupError] = useState('')
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Goal | null>(null)
@@ -54,13 +56,20 @@ export const GoalsPage: React.FC = () => {
   const handleTopup = async (goalId: string) => {
     const goal = goals.find((g) => g.id === goalId)
     const addNum = parseRupiahInput(topupAmount)
-    if (!goal || addNum <= 0) return
+    if (!goal || addNum <= 0) {
+      setTopupError('Masukkan nominal tambahan lebih dari Rp0.')
+      return
+    }
+    setTopupError('')
+    setTopupSaving(true)
     try {
       await updateGoal(goalId, { terkumpul: goal.terkumpul + addNum })
       setTopupGoalId(null)
       setTopupAmount('')
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menambah tabungan goal.')
+      setTopupError(err instanceof Error ? err.message : 'Gagal menambah tabungan goal.')
+    } finally {
+      setTopupSaving(false)
     }
   }
 
@@ -195,36 +204,70 @@ export const GoalsPage: React.FC = () => {
                 </div>
 
                 {topupGoalId === g.id ? (
-                  <div className="flex items-center gap-2 pt-3 border-t border-[#EDF2F5]">
-                    <input
-                      aria-label={`Nominal tambahan untuk ${g.nama}`}
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="100.000"
-                      value={topupAmount}
-                      onChange={(e) => setTopupAmount(formatRupiahInput(e.target.value))}
-                      className="flex-1 min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleTopup(g.id)}
-                      className="min-h-[42px] px-3.5 rounded-xl bg-primary-700 text-white text-xs font-semibold"
-                    >
-                      Simpan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTopupGoalId(null)}
-                      className="min-h-[42px] px-2 text-xs text-cashly-muted"
-                    >
-                      Batal
-                    </button>
-                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void handleTopup(g.id)
+                    }}
+                    className="pt-3 border-t border-[#EDF2F5] space-y-2.5"
+                  >
+                    <div className="relative w-full min-w-0">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-num text-xs font-semibold text-cashly-muted pointer-events-none">
+                        Rp
+                      </span>
+                      <input
+                        aria-label={`Nominal tambahan untuk ${g.nama}`}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="100.000"
+                        autoFocus
+                        value={topupAmount}
+                        onChange={(e) => {
+                          setTopupError('')
+                          setTopupAmount(formatRupiahInput(e.target.value))
+                        }}
+                        className="block w-full min-w-0 max-w-full box-border h-[42px] pl-10 pr-3.5 rounded-xl border border-primary-300 bg-cashly-bg font-num font-semibold text-sm text-cashly-ink focus:border-primary-700 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    {topupError && (
+                      <div
+                        role="alert"
+                        className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+                      >
+                        {topupError}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={topupSaving || parseRupiahInput(topupAmount) <= 0}
+                        className="flex-1 min-h-[42px] px-4 rounded-xl emerald-cta text-white text-xs font-semibold transition-opacity disabled:opacity-45"
+                      >
+                        {topupSaving ? 'Menyimpan...' : 'Simpan Tabungan'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={topupSaving}
+                        onClick={() => {
+                          setTopupGoalId(null)
+                          setTopupAmount('')
+                          setTopupError('')
+                        }}
+                        className="min-h-[42px] px-3.5 rounded-xl bg-cashly-bg hover:bg-[#E6EEF0] text-xs font-semibold text-cashly-muted transition-colors shrink-0"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </form>
                 ) : (
                   <div className="pt-3 border-t border-[#EDF2F5] flex justify-end">
                     <button
                       type="button"
-                      onClick={() => setTopupGoalId(g.id)}
+                      onClick={() => {
+                        setTopupGoalId(g.id)
+                        setTopupAmount('')
+                        setTopupError('')
+                      }}
                       className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 transition-colors"
                     >
                       + Tambah Tabungan

@@ -239,13 +239,13 @@ export const DebtsPage: React.FC = () => {
                           placeholder="500.000"
                           value={payAmount}
                           onChange={(e) => setPayAmount(formatRupiahInput(e.target.value))}
-                          className="min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
+                          className="w-full min-w-0 min-h-[42px] px-3 rounded-xl border border-primary-300 font-num text-xs"
                         />
                         <select
                           aria-label="Dompet pembayaran"
                           value={payWalletId}
                           onChange={(e) => setPayWalletId(e.target.value)}
-                          className="min-h-[42px] px-2.5 rounded-xl border border-cashly-border text-xs"
+                          className="w-full min-w-0 min-h-[42px] px-2.5 rounded-xl border border-cashly-border text-xs"
                         >
                           {wallets.length === 0 ? (
                             <option value="">Belum ada dompet</option>
