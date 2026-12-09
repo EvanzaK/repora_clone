@@ -32,12 +32,15 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
   const [items, setItems] = useState<DraftTransaction[]>(drafts)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const confirmingRef = useRef(false)
 
   const updateItem = (idx: number, patch: Partial<DraftTransaction>) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)))
   }
 
   const handleConfirm = async () => {
+    if (confirmingRef.current) return
+    confirmingRef.current = true
     setSaveError('')
     setSaving(true)
     try {
@@ -45,6 +48,7 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Gagal menyimpan transaksi.')
     } finally {
+      confirmingRef.current = false
       setSaving(false)
     }
   }
@@ -82,7 +86,18 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
                 <select
                   aria-label={`Tipe transaksi ${idx + 1}`}
                   value={item.tipe}
-                  onChange={(e) => updateItem(idx, { tipe: e.target.value as TransactionType })}
+                  onChange={(e) => {
+                    const nextType = e.target.value as TransactionType
+                    const nextCats = categories.filter(
+                      (c) => c.tipe === (nextType === 'masuk' ? 'masuk' : 'keluar')
+                    )
+                    updateItem(idx, {
+                      tipe: nextType,
+                      category_id: nextType === 'transfer' ? null : nextCats[0]?.id || null,
+                      kategori_nama:
+                        nextType === 'transfer' ? 'Transfer' : nextCats[0]?.nama || 'Lainnya',
+                    })
+                  }}
                   className={`min-h-[36px] text-xs font-bold px-2.5 rounded-lg border ${
                     item.tipe === 'masuk'
                       ? 'bg-[#DCFCE7] border-emerald-200 text-cashly-income'

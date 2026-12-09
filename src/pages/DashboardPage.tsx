@@ -32,6 +32,7 @@ import {
   getTodayISO,
   isDateInPeriod,
 } from '../lib/format'
+import { computeTotalLiquidBalance } from '../lib/balance'
 
 const MORE_FEATURES = [
   { label: 'Anggaran', path: '/budget', icon: PieChart, bg: 'bg-[#E3F7F1]', fg: 'text-[#055A4B]' },
@@ -90,9 +91,7 @@ export const DashboardPage: React.FC = () => {
       .filter((b) => b.periode === currentYM)
       .reduce((s, b) => s + b.batas, 0)
 
-    const totalLiquidCash = wallets
-      .filter((w) => w.tipe !== 'kartu_kredit')
-      .reduce((s, w) => s + (walletBalances[w.id] || 0), 0)
+    const totalLiquidCash = computeTotalLiquidBalance(wallets, walletBalances)
 
     const hasBudget = totalBudget > 0
     const dailyBudgetRemaining = hasBudget
@@ -225,7 +224,11 @@ export const DashboardPage: React.FC = () => {
             <div className="text-xs font-medium text-[#A4D8CA]">Total Saldo</div>
 
             <div className="mt-1 flex items-center gap-2.5 min-h-[40px]">
-              <div className="font-num text-[28px] sm:text-[30px] font-bold tracking-tight leading-none">
+              <div
+                className={`font-num text-[28px] sm:text-[30px] font-bold tracking-tight leading-none ${
+                  monthStats.totalLiquidCash < 0 ? 'text-rose-200' : 'text-white'
+                }`}
+              >
                 <PrivacyAmount
                   amount={monthStats.totalLiquidCash}
                   hidden={privacyMode}
@@ -247,13 +250,19 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#D8F3EB]">
-              <ArrowUp className="w-3.5 h-3.5 text-[#10B981] stroke-[2.5] shrink-0" aria-hidden="true" />
+              {monthStats.totalLiquidCash < 0 ? (
+                <ArrowDown className="w-3.5 h-3.5 text-rose-300 stroke-[2.5] shrink-0" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="w-3.5 h-3.5 text-[#10B981] stroke-[2.5] shrink-0" aria-hidden="true" />
+              )}
               <span className="truncate">
-                {monthStats.hasBudget
-                  ? `Jatah harian ${formatRupiah(monthStats.dailyBudgetRemaining)} (${remainingDays} hari lagi)`
-                  : netRatioPct >= 0
-                    ? `Surplus ${netRatioPct}% periode ini`
-                    : `Pengeluaran bulan ini ${formatRupiah(monthStats.totalOut)}`}
+                {monthStats.totalLiquidCash < 0
+                  ? 'Saldo minus: pengeluaran melebihi saldo awal'
+                  : monthStats.hasBudget
+                    ? `Jatah harian ${formatRupiah(monthStats.dailyBudgetRemaining)} (${remainingDays} hari lagi)`
+                    : netRatioPct >= 0
+                      ? `Surplus ${netRatioPct}% periode ini`
+                      : `Pengeluaran bulan ini ${formatRupiah(monthStats.totalOut)}`}
               </span>
             </div>
           </div>

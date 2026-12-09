@@ -156,7 +156,8 @@ ATURAN PENTING:
 5. Pilih kategori yang paling cocok dari daftar kategori pengguna; jika menebak, set "perlu_cek_kategori": true.
 6. Untuk "transfer", isi "dompet_nama" (asal) dan "dompet_tujuan_nama" (tujuan) yang BERBEDA.
 7. Jika nominal ambigu atau tidak disebutkan sama sekali untuk pencatatan, set "mode": "question", "drafts": [], dan tanyakan nominalnya di "reply".
-8. Jika pengguna bertanya tentang pengeluaran/saran keuangan (bukan mencatat transaksi), set "mode": "advice", "drafts": [], dan jawab dengan ringkas di "reply".`
+8. Jika pengguna bertanya tentang pengeluaran/saran keuangan (bukan mencatat transaksi), set "mode": "advice", "drafts": [], dan jawab dengan ringkas di "reply".
+9. Klasifikasi "tipe" wajib akurat: gunakan "keluar" untuk semua pembelian/pembayaran/belanja (beli, bayar, makan, jajan, make up, dll), "masuk" HANYA untuk uang diterima (gaji, dikasih, terima, bonus, pemasukan), dan "transfer" untuk pindah antar dompet sendiri.`
 }
 
 async function callGroq(systemPrompt: string, userMessage: string): Promise<string> {

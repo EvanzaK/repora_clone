@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Calendar } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { TransactionType } from '../types'
@@ -30,24 +30,44 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
   const [catatan, setCatatan] = useState(initialNote)
   const [errorMsg, setErrorMsg] = useState('')
   const [saving, setSaving] = useState(false)
+  const wasOpenRef = useRef(false)
+  const submittingRef = useRef(false)
 
   const filteredCats = categories.filter((c) => c.tipe === (tipe === 'masuk' ? 'masuk' : 'keluar'))
 
+  // Hanya inisialisasi ulang saat modal benar-benar baru dibuka (false -> true),
+  // agar pembaruan array wallets di background tidak me-reset pilihan tipe/nominal user.
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setTipe(initialType)
       setCatatan(initialNote)
       setJudul(initialNote ? initialNote.slice(0, 40) : '')
       setNominal('')
       setErrorMsg('')
       setTanggal(getTodayISO())
-      const defW = profile.dompet_default_id || wallets[0]?.id || ''
-      setWalletId(defW)
-      const otherW = wallets.find((w) => w.id !== defW)?.id || defW
+      const validDefault =
+        profile.dompet_default_id && wallets.some((w) => w.id === profile.dompet_default_id)
+          ? profile.dompet_default_id
+          : wallets[0]?.id || ''
+      setWalletId(validDefault)
+      const otherW = wallets.find((w) => w.id !== validDefault)?.id || validDefault
       setWalletTujuanId(otherW)
       setGoalId('')
     }
+    wasOpenRef.current = open
   }, [open, initialType, initialNote, profile.dompet_default_id, wallets])
+
+  // Pastikan walletId tetap menunjuk ke dompet yang ada jika daftar dompet baru termuat
+  useEffect(() => {
+    if (!open || wallets.length === 0) return
+    if (!walletId || !wallets.some((w) => w.id === walletId)) {
+      const validDefault =
+        profile.dompet_default_id && wallets.some((w) => w.id === profile.dompet_default_id)
+          ? profile.dompet_default_id
+          : wallets[0].id
+      setWalletId(validDefault)
+    }
+  }, [open, wallets, walletId, profile.dompet_default_id])
 
   useEffect(() => {
     if (filteredCats.length > 0 && !filteredCats.some((c) => c.id === categoryId)) {
@@ -57,14 +77,15 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submittingRef.current) return
     setErrorMsg('')
     const num = parseInt(nominal.replace(/\D/g, ''), 10)
     if (!num || num <= 0) {
       setErrorMsg('Masukkan nominal lebih dari Rp0.')
       return
     }
-    if (!walletId) {
-      setErrorMsg('Tambahkan minimal satu dompet terlebih dahulu.')
+    if (!walletId || !wallets.some((w) => w.id === walletId)) {
+      setErrorMsg('Pilih dompet yang valid atau tambahkan minimal satu dompet terlebih dahulu.')
       return
     }
     if (tipe === 'transfer' && (!walletTujuanId || walletTujuanId === walletId)) {
@@ -72,6 +93,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
       return
     }
 
+    submittingRef.current = true
     setSaving(true)
     try {
       const cat = categories.find((c) => c.id === categoryId)
@@ -96,6 +118,7 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan transaksi ke database.')
     } finally {
+      submittingRef.current = false
       setSaving(false)
     }
   }

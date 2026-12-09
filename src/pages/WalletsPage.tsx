@@ -95,7 +95,7 @@ export const WalletsPage: React.FC = () => {
         await updateWallet(editing.id, {
           nama: nama.trim(),
           tipe,
-          saldo_awal: num,
+          saldo_awal: tipe === 'kartu_kredit' && num > 0 ? -num : num,
           parent_id: parentId || null,
           ikon,
         })
@@ -418,6 +418,27 @@ export const WalletsPage: React.FC = () => {
             <p className="text-[11px] text-cashly-muted mt-1">
               Untuk kartu kredit, masukkan angka negatif untuk tagihan berjalan (mis. -500.000).
             </p>
+            {editing && (() => {
+              const currentBal = walletBalances[editing.id] || 0
+              const txMutation = currentBal - (Number(editing.saldo_awal) || 0)
+              const draftInitial = parseRupiahInput(saldoAwal, true)
+              const nextInitial = tipe === 'kartu_kredit' && draftInitial > 0 ? -draftInitial : draftInitial
+              const previewBal = nextInitial + txMutation
+              return (
+                <div className="mt-2 p-2.5 rounded-xl bg-cashly-bg border border-[#EDF2F5] text-[11px] space-y-1">
+                  <div className="flex justify-between text-cashly-muted">
+                    <span>Mutasi transaksi tercatat</span>
+                    <span className="font-num font-semibold text-cashly-ink">
+                      {formatRupiah(txMutation, false, true)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between font-semibold text-primary-800">
+                    <span>Estimasi saldo setelah disimpan</span>
+                    <span className="font-num">{formatRupiah(previewBal)}</span>
+                  </div>
+                </div>
+              )
+            })()}
           </div>
 
           {editing && (

@@ -26,6 +26,12 @@ import {
   getTodayISO,
   isDateInPeriod,
 } from '../lib/format'
+import {
+  computeWalletBalances,
+  normalizeNominal,
+  normalizeSignedAmount,
+  normalizeTxType,
+} from '../lib/balance'
 import { generateId } from '../lib/id'
 import {
   getActivePushSubscription,
@@ -391,6 +397,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     let mounted = true
     let unsubscribe: (() => void) | undefined
+    let loadedUserId: string | null = null
 
     async function init() {
       if (mode === 'local') {
@@ -406,6 +413,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const { data } = await supabase.auth.getSession()
       if (mounted) {
         if (data.session?.user) {
+          loadedUserId = data.session.user.id
           setIsAuthenticated(true)
           await fetchSupabaseData(data.session.user.id, data.session.user.email || '')
         } else {
@@ -421,10 +429,17 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (event === 'PASSWORD_RECOVERY') {
           setPasswordRecovery(true)
         }
+        // Abaikan TOKEN_REFRESHED / INITIAL_SESSION untuk user yang sama agar state lokal
+        // atau modal transaksi yang sedang diisi tidak ter-reset di tengah jalan.
+        if (event === 'TOKEN_REFRESHED') return
         if (session?.user) {
           setIsAuthenticated(true)
-          await fetchSupabaseData(session.user.id, session.user.email || '')
+          if (loadedUserId !== session.user.id) {
+            loadedUserId = session.user.id
+            await fetchSupabaseData(session.user.id, session.user.email || '')
+          }
         } else {
+          loadedUserId = null
           setIsAuthenticated(false)
           setPasswordRecovery(false)
           setState(createEmptyCloudState())
@@ -526,12 +541,13 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
       wallets: ((wal.data as Wallet[]) || []).map((w) => ({
         ...w,
-        saldo_awal: Number(w.saldo_awal) || 0,
+        saldo_awal: normalizeSignedAmount(w.saldo_awal),
       })),
       categories: (cat.data as Category[]) || [],
       transactions: ((tx.data as Transaction[]) || []).map((t) => ({
         ...t,
-        nominal: Number(t.nominal) || 0,
+        tipe: normalizeTxType(t.tipe),
+        nominal: normalizeNominal(t.nominal),
       })),
       budgets: ((bud.data as BudgetItem[]) || []).map((b) => ({
         ...b,
@@ -573,25 +589,10 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [state.transactions])
 
   // Real-time wallet balance calculation (active transactions only)
-  const walletBalances = useMemo(() => {
-    const map: Record<string, number> = {}
-    for (const w of state.wallets) {
-      map[w.id] = Number(w.saldo_awal) || 0
-    }
-    for (const tx of activeTransactions) {
-      if (tx.tipe === 'masuk') {
-        if (map[tx.wallet_id] !== undefined) map[tx.wallet_id] += tx.nominal
-      } else if (tx.tipe === 'keluar') {
-        if (map[tx.wallet_id] !== undefined) map[tx.wallet_id] -= tx.nominal
-      } else if (tx.tipe === 'transfer') {
-        if (map[tx.wallet_id] !== undefined) map[tx.wallet_id] -= tx.nominal
-        if (tx.wallet_tujuan_id && map[tx.wallet_tujuan_id] !== undefined) {
-          map[tx.wallet_tujuan_id] += tx.nominal
-        }
-      }
-    }
-    return map
-  }, [state.wallets, activeTransactions])
+  const walletBalances = useMemo(
+    () => computeWalletBalances(state.wallets, activeTransactions),
+    [state.wallets, activeTransactions]
+  )
 
   const aiDailyUsed =
     state.aiDailyCount.date === getTodayISO() ? state.aiDailyCount.count : 0
@@ -712,13 +713,19 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const addTransaction = async (tx: Omit<Transaction, 'id' | 'created_at'>) => {
     const now = new Date().toISOString()
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(tx.tanggal || '') ? tx.tanggal : getTodayISO()
+    const normalizedType = normalizeTxType(tx.tipe)
+    const normalizedNominal = normalizeNominal(tx.nominal)
+    if (normalizedNominal <= 0) {
+      throw new Error('Nominal transaksi harus lebih dari Rp0.')
+    }
     const cleanPayload = {
       tanggal: validDate,
-      tipe: tx.tipe,
-      nominal: Math.round(Number(tx.nominal) || 0),
+      tipe: normalizedType,
+      nominal: normalizedNominal,
       wallet_id: tx.wallet_id,
-      wallet_tujuan_id: tx.tipe === 'transfer' && tx.wallet_tujuan_id ? tx.wallet_tujuan_id : null,
-      category_id: tx.tipe !== 'transfer' && tx.category_id ? tx.category_id : null,
+      wallet_tujuan_id:
+        normalizedType === 'transfer' && tx.wallet_tujuan_id ? tx.wallet_tujuan_id : null,
+      category_id: normalizedType !== 'transfer' && tx.category_id ? tx.category_id : null,
       judul: (tx.judul || 'Transaksi').trim(),
       catatan: (tx.catatan || '').trim(),
       sumber: tx.sumber || 'manual',
@@ -741,11 +748,14 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (data) {
         const savedTx: Transaction = {
           ...(data as Transaction),
-          nominal: Number((data as Transaction).nominal) || 0,
+          tipe: normalizeTxType((data as Transaction).tipe),
+          nominal: normalizeNominal((data as Transaction).nominal),
         }
         setState((prev) => ({
           ...prev,
-          transactions: [savedTx, ...prev.transactions],
+          transactions: prev.transactions.some((t) => t.id === savedTx.id)
+            ? prev.transactions
+            : [savedTx, ...prev.transactions],
         }))
         if (cleanPayload.goal_id) {
           const targetGoal = state.goals.find((g) => g.id === cleanPayload.goal_id)
@@ -776,12 +786,18 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const updateTransaction = async (id: string, patch: Partial<Transaction>) => {
+    const cleanPatch: Partial<Transaction> = {
+      ...patch,
+      ...(patch.tipe !== undefined ? { tipe: normalizeTxType(patch.tipe) } : {}),
+      ...(patch.nominal !== undefined ? { nominal: normalizeNominal(patch.nominal) } : {}),
+    }
     if (mode === 'supabase' && supabase) {
-      await supabase.from('transactions').update(patch).eq('id', id)
+      const { error } = await supabase.from('transactions').update(cleanPatch).eq('id', id)
+      if (error) throw new Error(error.message)
     }
     setState((prev) => ({
       ...prev,
-      transactions: prev.transactions.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+      transactions: prev.transactions.map((t) => (t.id === id ? { ...t, ...cleanPatch } : t)),
     }))
   }
 
@@ -886,8 +902,14 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const updateWallet = async (id: string, patch: Partial<Wallet>) => {
+    const cleanPatch: Partial<Wallet> = {
+      ...patch,
+      ...(patch.saldo_awal !== undefined
+        ? { saldo_awal: normalizeSignedAmount(patch.saldo_awal) }
+        : {}),
+    }
     if (mode === 'supabase' && supabase) {
-      const { error } = await supabase.from('wallets').update(patch).eq('id', id)
+      const { error } = await supabase.from('wallets').update(cleanPatch).eq('id', id)
       if (error) {
         console.error('Gagal mengubah dompet:', error)
         throw new Error(error.message)
@@ -895,7 +917,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     setState((prev) => ({
       ...prev,
-      wallets: prev.wallets.map((w) => (w.id === id ? { ...w, ...patch } : w)),
+      wallets: prev.wallets.map((w) => (w.id === id ? { ...w, ...cleanPatch } : w)),
     }))
   }
 
@@ -1310,10 +1332,11 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const matchedCat = state.categories.find(
             (c) => c.nama.toLowerCase() === String(d.kategori_nama || '').toLowerCase()
           )
+          const normalizedDraftType = normalizeTxType(d.tipe)
           return {
             id: generateId(),
-            tipe: d.tipe || 'keluar',
-            nominal: Math.max(0, Math.round(Number(d.nominal) || 0)),
+            tipe: normalizedDraftType,
+            nominal: normalizeNominal(d.nominal),
             judul: d.judul || d.kategori_nama || 'Transaksi',
             kategori_nama: matchedCat?.nama || d.kategori_nama || 'Lainnya',
             category_id: matchedCat?.id || null,
@@ -1411,8 +1434,12 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (wErr || !createdWallet) {
           throw new Error('Dompet belum tersedia. Tambahkan 1 dompet dulu di menu Dompet.')
         }
-        availableWallets = [createdWallet as Wallet]
-        setState((prev) => ({ ...prev, wallets: [createdWallet as Wallet, ...prev.wallets] }))
+        const normalizedWallet: Wallet = {
+          ...(createdWallet as Wallet),
+          saldo_awal: normalizeSignedAmount((createdWallet as Wallet).saldo_awal),
+        }
+        availableWallets = [normalizedWallet]
+        setState((prev) => ({ ...prev, wallets: [normalizedWallet, ...prev.wallets] }))
       } else {
         const w: Wallet = {
           id: generateId(),
