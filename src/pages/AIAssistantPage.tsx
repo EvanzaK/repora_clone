@@ -1,24 +1,29 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
+  Camera,
   Check,
   ChevronRight,
   PenLine,
+  PieChart,
   RotateCcw,
   Send,
   X,
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { DraftTransaction, TransactionType } from '../types'
-import { formatRupiah, formatRupiahInput, parseRupiahInput } from '../lib/format'
+import { BudgetPlanDraft, DraftTransaction, TransactionType } from '../types'
+import { formatRupiah, formatRupiahInput, getPeriodProgress, parseRupiahInput } from '../lib/format'
+import { AntiBoncosWarning, evaluateAntiBoncosWarnings } from '../lib/antiBoncos'
+import { AntiBoncosBanner } from '../components/AntiBoncosBanner'
 import { ManualTxModal } from '../components/ManualTxModal'
+import { ReceiptScanModal } from '../components/ReceiptScanModal'
 import { CashlyBotMascot } from '../components/BrandMark'
 
 const RECOMMENDED_PROMPTS = [
-  { label: 'Tips mengatur keuangan', text: 'Tips mengatur keuangan harian biar lebih hemat' },
+  { label: 'Atur anggaran bulan ini dari gaji 5jt', text: 'Atur anggaran bulan ini dari gaji 5jt' },
+  { label: 'Bagaimana cara mengatur keuanganku?', text: 'Bagaimana cara mengatur keuanganku bulan ini?' },
   { label: 'Analisis pengeluaran bulan ini', text: 'aku boros di mana bulan ini?' },
   { label: 'Catat kopi 18rb pakai GoPay', text: 'kopi 18rb pakai gopay' },
-  { label: 'Transfer 100rb BCA ke GoPay', text: 'transfer 100rb dari bca ke gopay' },
 ]
 
 interface DraftCardListProps {
@@ -28,11 +33,81 @@ interface DraftCardListProps {
 }
 
 const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts, status }) => {
-  const { wallets, categories, confirmAIDrafts, cancelAIDraft } = useCashly()
+  const {
+    wallets,
+    walletBalances,
+    categories,
+    budgets,
+    transactions,
+    profile,
+    antiBoncosEnabled,
+    confirmAIDrafts,
+    cancelAIDraft,
+  } = useCashly()
   const [items, setItems] = useState<DraftTransaction[]>(drafts)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const confirmingRef = useRef(false)
+
+  const cardWarnings = useMemo(() => {
+    if (status !== 'draf' || !antiBoncosEnabled) return []
+    const outgoing = items.filter((it) => it.tipe === 'keluar' && it.nominal > 0)
+    if (outgoing.length === 0) return []
+    const totalOut = outgoing.reduce((s, it) => s + it.nominal, 0)
+    const primary = outgoing[0]
+    const collected = new Map<string, AntiBoncosWarning>()
+
+    // Evaluate daily burn rate across the full batch
+    const dailyCheck = evaluateAntiBoncosWarnings({
+      enabled: true,
+      tipe: 'keluar',
+      nominal: totalOut,
+      walletId: primary.wallet_id,
+      categoryId: primary.category_id,
+      wallets,
+      walletBalances,
+      categories,
+      budgets,
+      transactions,
+      profile,
+    })
+    for (const w of dailyCheck) {
+      if (w.id === 'daily') collected.set('daily', w)
+    }
+
+    // Evaluate per-item category & wallet guardrails
+    for (const it of outgoing) {
+      const ws = evaluateAntiBoncosWarnings({
+        enabled: true,
+        tipe: 'keluar',
+        nominal: it.nominal,
+        walletId: it.wallet_id,
+        categoryId: it.category_id,
+        wallets,
+        walletBalances,
+        categories,
+        budgets,
+        transactions,
+        profile,
+      })
+      for (const w of ws) {
+        if (w.id !== 'daily' && !collected.has(w.id)) {
+          collected.set(w.id, w)
+        }
+      }
+    }
+    return Array.from(collected.values())
+  }, [
+    status,
+    antiBoncosEnabled,
+    items,
+    wallets,
+    walletBalances,
+    categories,
+    budgets,
+    transactions,
+    profile,
+  ])
 
   const updateItem = (idx: number, patch: Partial<DraftTransaction>) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)))
@@ -216,6 +291,8 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
         )
       })}
 
+      <AntiBoncosBanner warnings={cardWarnings} />
+
       {saveError && (
         <div
           role="alert"
@@ -252,10 +329,168 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
           >
             <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              {saving ? 'Menyimpan...' : items.length > 1 ? 'Simpan Semua' : 'Konfirmasi & Simpan'}
+              {saving
+                ? 'Menyimpan...'
+                : cardWarnings.length > 0
+                  ? 'Tetap Simpan'
+                  : items.length > 1
+                    ? 'Simpan Semua'
+                    : 'Konfirmasi & Simpan'}
             </span>
           </button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+interface BudgetPlanCardProps {
+  messageId: string
+  plan: BudgetPlanDraft
+  status: 'draf' | 'dikonfirmasi' | 'batal'
+}
+
+const BudgetPlanConfirmationCard: React.FC<BudgetPlanCardProps> = ({ messageId, plan, status }) => {
+  const { profile, confirmAIBudgetPlan, cancelAIDraft } = useCashly()
+  const [draftPlan, setDraftPlan] = useState<BudgetPlanDraft>(plan)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const period = getPeriodProgress(profile.awal_periode)
+
+  const updateItemBatas = (categoryId: string, nextVal: number) => {
+    setDraftPlan((prev) => ({
+      ...prev,
+      items: prev.items.map((it) =>
+        it.category_id === categoryId ? { ...it, batas: Math.max(0, nextVal) } : it
+      ),
+    }))
+  }
+
+  const totalAllocated = draftPlan.items.reduce((s, it) => s + it.batas, 0)
+  const spendablePool = Math.round(
+    (draftPlan.gaji * (draftPlan.persen_kebutuhan + draftPlan.persen_keinginan)) / 100
+  )
+  const dailySafe = Math.round(spendablePool / Math.max(1, period.totalDays))
+
+  const handleApply = async () => {
+    setSaveError('')
+    setSaving(true)
+    try {
+      await confirmAIBudgetPlan(messageId, draftPlan)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Gagal menerapkan anggaran.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (status === 'dikonfirmasi') {
+    return (
+      <div className="mt-2.5 p-3 rounded-xl bg-primary-50 border border-primary-200 text-xs text-primary-700 font-semibold flex items-center gap-2">
+        <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+        Anggaran bulan ini sudah diterapkan ({draftPlan.persen_kebutuhan}/{draftPlan.persen_keinginan}/
+        {draftPlan.persen_tabungan})
+      </div>
+    )
+  }
+
+  if (status === 'batal') {
+    return (
+      <div className="mt-2.5 p-2.5 rounded-xl bg-cashly-bg border border-cashly-border text-xs text-cashly-muted">
+        Rencana anggaran dibatalkan.
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-3 rounded-2xl bg-cashly-bg border border-cashly-border p-3 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-7 h-7 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+            <PieChart className="w-3.5 h-3.5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <div className="font-heading text-xs font-semibold text-cashly-ink truncate">
+              Rencana Anggaran Bulanan
+            </div>
+            <div className="text-[11px] text-cashly-muted">
+              Basis gaji {formatRupiah(draftPlan.gaji)}
+            </div>
+          </div>
+        </div>
+        <span className="px-2 py-0.5 rounded-full bg-white border border-cashly-border font-num text-[11px] font-semibold text-primary-700 shrink-0">
+          {draftPlan.persen_kebutuhan}/{draftPlan.persen_keinginan}/{draftPlan.persen_tabungan}
+        </span>
+      </div>
+
+      <div className="rounded-xl bg-white border border-[#EDF2F5] px-3 py-2 flex items-center justify-between text-[11.5px]">
+        <span className="text-cashly-muted">Estimasi jatah belanja harian</span>
+        <span className="font-num font-bold text-primary-700">{formatRupiah(dailySafe)}/hari</span>
+      </div>
+
+      <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+        {draftPlan.items.map((item) => (
+          <div
+            key={item.category_id}
+            className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#EDF2F5] px-2.5 py-1.5"
+          >
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-cashly-ink truncate">
+                {item.kategori_nama}
+              </div>
+              <div className="text-[10.5px] text-cashly-muted capitalize">{item.kelompok}</div>
+            </div>
+            <div className="relative w-28 shrink-0">
+              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10.5px] font-num text-cashly-muted">
+                Rp
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label={`Batas ${item.kategori_nama}`}
+                value={item.batas > 0 ? formatRupiahInput(item.batas) : ''}
+                onChange={(e) => updateItemBatas(item.category_id, parseRupiahInput(e.target.value))}
+                className="w-full h-8 pl-7 pr-2 rounded-lg bg-cashly-bg border border-cashly-border font-num text-xs font-bold text-right text-cashly-ink focus:bg-white focus:border-primary-700"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between px-1 text-xs">
+        <span className="text-cashly-muted">Total anggaran dialokasikan</span>
+        <span className="font-num font-bold text-cashly-ink">{formatRupiah(totalAllocated)}</span>
+      </div>
+
+      {saveError && (
+        <div
+          role="alert"
+          className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+        >
+          {saveError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-[auto_1fr] gap-2">
+        <button
+          type="button"
+          onClick={() => cancelAIDraft(messageId)}
+          className="min-h-[42px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-cashly-muted hover:text-cashly-expense flex items-center justify-center gap-1"
+        >
+          <X className="w-3.5 h-3.5" aria-hidden="true" />
+          Batal
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={handleApply}
+          className="min-h-[42px] px-3 rounded-xl emerald-cta text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+        >
+          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {saving ? 'Menerapkan...' : 'Terapkan Anggaran Bulan Ini'}
+          </span>
+        </button>
       </div>
     </div>
   )
@@ -288,6 +523,7 @@ export const AIAssistantPage: React.FC = () => {
   const [input, setInput] = useState('')
   const [manualFallbackNote, setManualFallbackNote] = useState('')
   const [manualOpen, setManualOpen] = useState(false)
+  const [receiptOpen, setReceiptOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const hasUserMessages = aiMessages.some((m) => m.role === 'user')
@@ -346,7 +582,7 @@ export const AIAssistantPage: React.FC = () => {
                 Halo! Aku Rupera AI
               </p>
               <p className="text-[13px] text-cashly-muted mt-1 leading-relaxed">
-                Ada yang bisa aku bantu hari ini? Catat transaksi atau tanyakan laporanmu langsung lewat chat.
+                Ada yang bisa aku bantu hari ini? Catat transaksi, susun anggaran otomatis, atau tanyakan saran keuanganmu.
               </p>
             </div>
 
@@ -395,6 +631,14 @@ export const AIAssistantPage: React.FC = () => {
                     />
                   )}
 
+                  {msg.budgetPlan && msg.status !== 'info' && (
+                    <BudgetPlanConfirmationCard
+                      messageId={msg.id}
+                      plan={msg.budgetPlan}
+                      status={msg.status}
+                    />
+                  )}
+
                   {msg.fallbackText && (
                     <button
                       type="button"
@@ -427,8 +671,17 @@ export const AIAssistantPage: React.FC = () => {
       {/* Rounded Pill Chat Composer matching 08 - Cashly AI v2 */}
       <form
         onSubmit={handleSend}
-        className="bg-white rounded-full p-1.5 pl-4 border border-[#E2E8F0] shadow-card flex items-center gap-2"
+        className="bg-white rounded-full p-1.5 pl-2 border border-[#E2E8F0] shadow-card flex items-center gap-1.5"
       >
+        <button
+          type="button"
+          onClick={() => setReceiptOpen(true)}
+          className="w-10 h-10 rounded-full bg-cashly-bg hover:bg-primary-50 text-cashly-muted hover:text-primary-700 flex items-center justify-center transition-colors shrink-0"
+          aria-label="Foto atau unggah struk belanja"
+          title="Foto Struk"
+        >
+          <Camera className="w-4 h-4" aria-hidden="true" />
+        </button>
         <label htmlFor="ai-chat-input" className="sr-only">
           Tanyakan sesuatu ke Rupera AI
         </label>
@@ -437,7 +690,7 @@ export const AIAssistantPage: React.FC = () => {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Tanyakan sesuatu..."
+          placeholder="Catat, atur anggaran, atau minta saran..."
           className="flex-1 min-w-0 min-h-[42px] text-sm bg-transparent text-cashly-ink placeholder:text-[#94A3B8] focus:outline-none"
         />
         <button
@@ -455,6 +708,7 @@ export const AIAssistantPage: React.FC = () => {
         initialNote={manualFallbackNote}
         onClose={() => setManualOpen(false)}
       />
+      <ReceiptScanModal open={receiptOpen} onClose={() => setReceiptOpen(false)} />
     </div>
   )
 }

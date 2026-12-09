@@ -1,11 +1,13 @@
-import { Category, DraftTransaction, Transaction, Wallet } from '../types'
-import { formatRupiah, getTodayISO, offsetDaysISO } from './format'
+import { BudgetItem, BudgetPlanDraft, Category, DraftTransaction, Transaction, UserProfile, Wallet } from '../types'
+import { formatRupiah, getCurrentPeriodYM, getTodayISO, offsetDaysISO } from './format'
 import { generateId } from './id'
+import { buildCategoryBudgetAllocation } from './salaryAllocator'
 
-interface LocalParseResult {
-  mode: 'draft' | 'question' | 'advice'
+export interface LocalParseResult {
+  mode: 'draft' | 'question' | 'advice' | 'budget_plan'
   reply: string
   drafts: DraftTransaction[]
+  budgetPlan?: BudgetPlanDraft
 }
 
 const KEYWORD_CATEGORY_MAP: Array<{ keywords: string[]; category: string }> = [
@@ -18,7 +20,7 @@ const KEYWORD_CATEGORY_MAP: Array<{ keywords: string[]; category: string }> = [
   { keywords: ['wifi', 'internet', 'kuota', 'pulsa', 'paket data', 'indihome', 'biznet'], category: 'Wifi & Kuota' },
   { keywords: ['obat', 'dokter', 'apotek', 'klinik', 'vitamin', 'kesehatan', 'rs'], category: 'Kesehatan' },
   { keywords: ['nonton', 'bioskop', 'netflix', 'spotify', 'game', 'hiburan', 'konser'], category: 'Hiburan' },
-  { keywords: ['baju', 'sepatu', 'shopee', 'tokopedia', 'lazada', 'beli', 'belanja'], category: 'Belanja' },
+  { keywords: ['baju', 'sepatu', 'shopee', 'tokopedia', 'lazada', 'beli', 'belanja', 'make up', 'skincare'], category: 'Belanja' },
   { keywords: ['tabung', 'nabung', 'sisihkan', 'dana darurat'], category: 'Tabungan' },
   { keywords: ['invest', 'reksadana', 'saham', 'emas', 'bibit', 'crypto'], category: 'Investasi' },
   { keywords: ['gaji', 'gajian', 'salary', 'thr'], category: 'Gaji' },
@@ -27,7 +29,6 @@ const KEYWORD_CATEGORY_MAP: Array<{ keywords: string[]; category: string }> = [
 
 function parseNominal(segment: string): number | null {
   const lower = segment.toLowerCase().replace(/rp\.?\s*/g, '')
-  // Match patterns like 4,5jt / 1.5 juta / 25rb / 18k / 150.000 / 25000
   const unitMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)\b/)
   if (unitMatch) {
     const rawNum = parseFloat(unitMatch[1].replace(',', '.'))
@@ -36,13 +37,24 @@ function parseNominal(segment: string): number | null {
     if (unit === 'rb' || unit === 'ribu' || unit === 'k') return Math.round(rawNum * 1_000)
   }
 
-  // Plain formatted number like 400.000 or 25000
   const plainMatch = lower.match(/\b(\d{1,3}(?:\.\d{3})+|\d{4,9})\b/)
   if (plainMatch) {
     const cleaned = parseInt(plainMatch[1].replace(/\./g, ''), 10)
     if (!Number.isNaN(cleaned) && cleaned > 0) return cleaned
   }
 
+  return null
+}
+
+function detectRatio(text: string): { keb: number; kei: number; tab: number } | null {
+  const m = text.match(/\b(\d{1,2})\s*[/\-\s]\s*(\d{1,2})\s*[/\-\s]\s*(\d{1,2})\b/)
+  if (!m) return null
+  const keb = Number(m[1])
+  const kei = Number(m[2])
+  const tab = Number(m[3])
+  if (keb + kei + tab === 100 && keb >= 0 && kei >= 0 && tab >= 0) {
+    return { keb, kei, tab }
+  }
   return null
 }
 
@@ -55,7 +67,6 @@ function detectDate(text: string): string {
 
 function findWalletByText(text: string, wallets: Wallet[]): Wallet | undefined {
   const lower = text.toLowerCase()
-  // Alias mapping
   const aliases: Record<string, string[]> = {
     tunai: ['tunai', 'cash', 'kas', 'dompet fisik'],
     gopay: ['gopay', 'go-pay'],
@@ -142,34 +153,75 @@ export function parseMessageLocally(
   wallets: Wallet[],
   categories: Category[],
   transactions: Transaction[],
-  defaultWalletId: string | null
+  defaultWalletId: string | null,
+  profile?: UserProfile,
+  budgets: BudgetItem[] = []
 ): LocalParseResult {
   const trimmed = message.trim()
   const lower = trimmed.toLowerCase()
   const defaultWallet = wallets.find((w) => w.id === defaultWalletId) || wallets[0]
 
-  // 1. Check if it's a question / financial advice request
+  const currentYM = getCurrentPeriodYM()
+  const monthTx = transactions.filter((t) => !t.deleted_at && t.tanggal.startsWith(currentYM))
+  const totalOut = monthTx.filter((t) => t.tipe === 'keluar').reduce((s, t) => s + t.nominal, 0)
+  const totalIn = monthTx.filter((t) => t.tipe === 'masuk').reduce((s, t) => s + t.nominal, 0)
+
+  // 0. Check if user asks to auto-plan / divide salary / fill monthly budget
+  const isBudgetPlanIntent =
+    /\b(atur anggaran|buatkan anggaran|buat anggaran|isi anggaran|atur budget|buatkan budget|buat budget|bagi gaji|alokasi gaji|pembagian gaji|rencana anggaran)\b/i.test(
+      lower
+    )
+
+  if (isBudgetPlanIntent) {
+    const parsedSalary = parseNominal(trimmed) || (totalIn > 0 ? totalIn : 0)
+    if (!parsedSalary || parsedSalary <= 0) {
+      return {
+        mode: 'question',
+        reply:
+          'Boleh banget! Sebutkan nominal gaji atau pemasukan bulan ini dulu ya, misalnya: *"atur anggaran bulan ini dari gaji 5jt"* atau *"bagi gaji 6jt pola 60/20/20"*.',
+        drafts: [],
+      }
+    }
+
+    const customRatio = detectRatio(trimmed)
+    const isFamily = /\b(keluarga|rumah tangga|anak|ortu|orang tua)\b/i.test(lower)
+    const isSaver = /\b(nabung|agresif|hemat banget|dana darurat)\b/i.test(lower)
+    const keb = customRatio?.keb ?? (isFamily ? 60 : isSaver ? 40 : profile?.persen_kebutuhan || 50)
+    const kei = customRatio?.kei ?? (isFamily ? 20 : isSaver ? 20 : profile?.persen_keinginan || 30)
+    const tab = customRatio?.tab ?? (isFamily ? 20 : isSaver ? 40 : profile?.persen_tabungan || 20)
+
+    const plan = buildCategoryBudgetAllocation(parsedSalary, keb, kei, tab, categories)
+    const dailySafe = Math.round(((parsedSalary * (keb + kei)) / 100) / 30)
+
+    return {
+      mode: 'budget_plan',
+      reply: `Siap! Ini usulan pembagian anggaran dari **${formatRupiah(parsedSalary)}** dengan pola **${keb}/${kei}/${tab}** (estimasi jatah belanja aman sekitar **${formatRupiah(dailySafe)}/hari**). Kamu bisa cek atau edit nominal tiap kategori lalu klik **Terapkan Anggaran Bulan Ini**.`,
+      drafts: [],
+      budgetPlan: {
+        ...plan,
+        ringkasan: `Pola ${keb}/${kei}/${tab} dari ${formatRupiah(parsedSalary)}`,
+      },
+    }
+  }
+
+  // 1. Check if it's a financial coaching / advice / evaluation question
   const isAdviceQuery =
-    /(\?|berapa|boros|total|rekap|saran|budget|hemat|nabung|saldo|pengeluaran bulan ini|pemasukan bulan ini)/i.test(
+    /(\?|berapa|boros|total|rekap|saran|tips|cara mengatur|atur keuangan|kondisi keuangan|hemat|nabung|saldo|pengeluaran bulan ini|pemasukan bulan ini|dana darurat|evaluasi)/i.test(
       lower
     ) && !parseNominal(lower)
 
   if (isAdviceQuery) {
-    const currentYM = getTodayISO().slice(0, 7)
-    const monthTx = transactions.filter((t) => t.tanggal.startsWith(currentYM))
-    const totalOut = monthTx.filter((t) => t.tipe === 'keluar').reduce((s, t) => s + t.nominal, 0)
-    const totalIn = monthTx.filter((t) => t.tipe === 'masuk').reduce((s, t) => s + t.nominal, 0)
-
-    // Group spending by category
     const byCat = new Map<string, number>()
     for (const tx of monthTx) {
       if (tx.tipe !== 'keluar') continue
-      const cat = categories.find((c) => c.id === tx.category_id)?.nama || 'Lainnya'
+      const cat = categories.find((c) => c.id === tx.category_id)?.nama || 'Pengeluaran Lain-lain'
       byCat.set(cat, (byCat.get(cat) || 0) + tx.nominal)
     }
     const sortedCats = Array.from(byCat.entries()).sort((a, b) => b[1] - a[1])
+    const totalBudget = budgets
+      .filter((b) => b.periode === currentYM)
+      .reduce((s, b) => s + b.batas, 0)
 
-    // Specific category asked?
     for (const [catName, sum] of sortedCats) {
       if (lower.includes(catName.toLowerCase().split(' ')[0])) {
         return {
@@ -180,21 +232,38 @@ export function parseMessageLocally(
       }
     }
 
-    if (lower.includes('boros') || lower.includes('saran')) {
+    if (lower.includes('cara mengatur') || lower.includes('tips') || lower.includes('hemat')) {
       const top = sortedCats[0]
+      const ratioText = profile
+        ? `${profile.persen_kebutuhan}/${profile.persen_keinginan}/${profile.persen_tabungan}`
+        : '50/30/20'
+      const budgetHint =
+        totalBudget > 0
+          ? `Saat ini total batas anggaran bulanmu ${formatRupiah(totalBudget)} dan sudah terpakai ${Math.round((totalOut / totalBudget) * 100)}%.`
+          : 'Kamu belum memasang batas anggaran bulan ini. Ketik *"atur anggaran dari gaji 5jt"* supaya aku isikan otomatis!'
+      return {
+        mode: 'advice',
+        reply: `3 langkah praktis mengatur keuangan harian:\n1. **Pisahkan tabungan di awal gajian** dengan pola **${ratioText}**.\n2. **Pantau pos terbesar**: ${top ? `bulan ini paling besar di **${top[0]}** (${formatRupiah(top[1])}).` : 'catat pengeluaran rutin tiap hari agar polanya terlihat.'}\n3. **Gunakan jatah belanja harian** agar tidak boncos di minggu terakhir.\n\n${budgetHint}`,
+        drafts: [],
+      }
+    }
+
+    if (lower.includes('boros') || lower.includes('saran') || lower.includes('kondisi') || lower.includes('evaluasi')) {
+      const top = sortedCats[0]
+      const savingPct = totalIn > 0 ? Math.round(((totalIn - totalOut) / totalIn) * 100) : 0
       const topText = top
         ? `Pos terbesar bulan ini ada di **${top[0]}** (${formatRupiah(top[1])}).`
         : 'Belum ada pengeluaran tercatat bulan ini.'
       return {
         mode: 'advice',
-        reply: `${topText} Total pengeluaran bulan ini ${formatRupiah(totalOut)} dari pemasukan ${formatRupiah(totalIn)}. Saran cepat: pantau batas kategori di menu Budget agar sisa harian tetap aman.`,
+        reply: `${topText} Pemasukan bulan ini **${formatRupiah(totalIn)}**, pengeluaran **${formatRupiah(totalOut)}** (rasio sisa **${savingPct}%**).\n\nKalau mau aku buatkan batas anggaran bulanan otomatis, ketik saja misalnya *"atur anggaran dari gaji 5jt"*.`,
         drafts: [],
       }
     }
 
     return {
       mode: 'advice',
-      reply: `Ringkasan bulan ini: Pemasukan **${formatRupiah(totalIn)}**, Pengeluaran **${formatRupiah(totalOut)}**, selisih **${formatRupiah(totalIn - totalOut)}**. Mau catat transaksi baru? Tinggal ketik misalnya *"makan siang 25rb gopay"*.`,
+      reply: `Ringkasan bulan ini: Pemasukan **${formatRupiah(totalIn)}**, Pengeluaran **${formatRupiah(totalOut)}**, selisih **${formatRupiah(totalIn - totalOut)}**.\n\nKamu bisa tanya *"tips mengatur keuangan"*, minta *"atur anggaran dari gaji 5jt"*, atau catat langsung seperti *"kopi 18rb pakai gopay"*.`,
       drafts: [],
     }
   }
@@ -206,7 +275,6 @@ export function parseMessageLocally(
     .map((s) => s.trim())
     .filter(Boolean)
 
-  // Re-merge segments that have no nominal with adjacent segments if needed
   const segments = rawSegments.length > 1 ? rawSegments : [trimmed]
   const drafts: DraftTransaction[] = []
 
@@ -258,7 +326,7 @@ export function parseMessageLocally(
       tipe,
       nominal,
       judul: judul === 'Transaksi' && category ? category.nama : judul,
-      kategori_nama: category?.nama || (tipe === 'masuk' ? 'Pemasukan Lainnya' : 'Lainnya'),
+      kategori_nama: category?.nama || (tipe === 'masuk' ? 'Pemasukan Lainnya' : 'Pengeluaran Lain-lain'),
       category_id: category?.id || null,
       dompet_nama: chosenWallet?.nama || 'Tunai',
       wallet_id: chosenWallet?.id,
@@ -275,15 +343,15 @@ export function parseMessageLocally(
     return {
       mode: 'question',
       reply:
-        'Nominalnya belum terbaca jelas nih. Coba sertakan angkanya ya, misalnya: *"kopi 18rb pakai gopay"* atau *"gajian 5jt masuk bca"*.',
+        'Aku bisa bantu 3 hal: mencatat transaksi (*"kopi 18rb pakai gopay"*), menyusun anggaran otomatis (*"atur anggaran dari gaji 5jt"*), atau memberi saran keuangan (*"bagaimana cara mengatur keuangan?"*).',
       drafts: [],
     }
   }
 
   const reply =
     drafts.length === 1
-      ? 'Sip, ini catatan yang saya tangkap. Cek dulu lalu klik **Simpan** ya!'
-      : `Keren! Saya menangkap **${drafts.length} transaksi** sekaligus. Cek dulu masing-masing lalu klik **Simpan Semua** ya!`
+      ? 'Sip, ini catatan yang saya tangkap. Cek dulu lalu klik **Konfirmasi & Simpan** ya!'
+      : `Saya menangkap **${drafts.length} transaksi** sekaligus. Cek dulu masing-masing lalu klik **Simpan Semua** ya!`
 
   return { mode: 'draft', reply, drafts }
 }

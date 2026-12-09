@@ -18,6 +18,7 @@ import {
   Plus,
   RotateCcw,
   Shield,
+  ShieldAlert,
   Smartphone,
   Trash2,
   Type,
@@ -105,6 +106,8 @@ export const ProfilePage: React.FC = () => {
     notificationPrefs,
     pushSubscribed,
     appPinEnabled,
+    antiBoncosEnabled,
+    setAntiBoncosEnabled,
     privacyMode,
     togglePrivacyMode,
     reportRange,
@@ -707,6 +710,48 @@ export const ProfilePage: React.FC = () => {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="min-h-[56px] px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <span className="flex items-center gap-3 min-w-0">
+              <span
+                className="w-8 h-8 rounded-[9px] bg-[#FFFBEB] text-[#D97706] flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
+                <ShieldAlert className="w-4 h-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-primary-900 truncate">
+                  Peringatan Anti Boncos
+                </span>
+                <span className="block text-[11px] text-cashly-muted truncate">
+                  Ingatkan jika melebihi jatah harian &amp; anggaran
+                </span>
+              </span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={antiBoncosEnabled}
+              aria-label="Aktifkan peringatan anti boncos"
+              onClick={() => {
+                const next = !antiBoncosEnabled
+                setAntiBoncosEnabled(next)
+                showToast(
+                  'ok',
+                  next ? 'Peringatan Anti Boncos aktif.' : 'Peringatan Anti Boncos dimatikan.'
+                )
+              }}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+                antiBoncosEnabled ? 'bg-primary-700' : 'bg-[#CBD5E1]'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  antiBoncosEnabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
           </div>
         </div>
       </section>

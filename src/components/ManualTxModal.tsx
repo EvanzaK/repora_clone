@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Calendar } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { TransactionType } from '../types'
 import { getTodayISO } from '../lib/format'
+import { evaluateAntiBoncosWarnings } from '../lib/antiBoncos'
+import { AntiBoncosBanner } from './AntiBoncosBanner'
 import { Modal } from './Modal'
 
 interface ManualTxModalProps {
@@ -18,7 +20,17 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
   initialNote = '',
   onClose,
 }) => {
-  const { wallets, categories, goals, profile, addTransaction } = useCashly()
+  const {
+    wallets,
+    walletBalances,
+    categories,
+    budgets,
+    transactions,
+    goals,
+    profile,
+    antiBoncosEnabled,
+    addTransaction,
+  } = useCashly()
   const [tipe, setTipe] = useState<TransactionType>(initialType)
   const [nominal, setNominal] = useState('')
   const [judul, setJudul] = useState('')
@@ -34,6 +46,37 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
   const submittingRef = useRef(false)
 
   const filteredCats = categories.filter((c) => c.tipe === (tipe === 'masuk' ? 'masuk' : 'keluar'))
+
+  const parsedNominal = parseInt(nominal.replace(/\D/g, ''), 10) || 0
+  const antiBoncosWarnings = useMemo(
+    () =>
+      evaluateAntiBoncosWarnings({
+        enabled: antiBoncosEnabled,
+        tipe,
+        nominal: parsedNominal,
+        walletId,
+        categoryId,
+        wallets,
+        walletBalances,
+        categories,
+        budgets,
+        transactions,
+        profile,
+      }),
+    [
+      antiBoncosEnabled,
+      tipe,
+      parsedNominal,
+      walletId,
+      categoryId,
+      wallets,
+      walletBalances,
+      categories,
+      budgets,
+      transactions,
+      profile,
+    ]
+  )
 
   // Hanya inisialisasi ulang saat modal benar-benar baru dibuka (false -> true),
   // agar pembaruan array wallets di background tidak me-reset pilihan tipe/nominal user.
@@ -311,6 +354,8 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
           />
         </div>
 
+        <AntiBoncosBanner warnings={antiBoncosWarnings} />
+
         {errorMsg && (
           <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense">
             {errorMsg}
@@ -322,7 +367,11 @@ export const ManualTxModal: React.FC<ManualTxModalProps> = ({
           disabled={saving}
           className="w-full min-h-[48px] rounded-[14px] emerald-cta text-white font-heading font-semibold text-sm transition-all disabled:opacity-50"
         >
-          {saving ? 'Menyimpan...' : 'Simpan Transaksi'}
+          {saving
+            ? 'Menyimpan...'
+            : antiBoncosWarnings.length > 0
+              ? 'Tetap Simpan Transaksi'
+              : 'Simpan Transaksi'}
         </button>
       </form>
     </Modal>

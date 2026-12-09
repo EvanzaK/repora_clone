@@ -142,11 +142,28 @@ export interface DraftTransaction {
   perlu_cek_kategori: boolean
 }
 
+export interface BudgetPlanItem {
+  category_id: string
+  kategori_nama: string
+  kelompok: Exclude<CategoryGroup, 'pemasukan'>
+  batas: number
+}
+
+export interface BudgetPlanDraft {
+  gaji: number
+  persen_kebutuhan: number
+  persen_keinginan: number
+  persen_tabungan: number
+  items: BudgetPlanItem[]
+  ringkasan?: string
+}
+
 export interface AIMessage {
   id: string
   role: 'user' | 'assistant'
   isi: string
   drafts?: DraftTransaction[]
+  budgetPlan?: BudgetPlanDraft
   status: 'info' | 'draf' | 'dikonfirmasi' | 'batal'
   provider?: 'groq' | 'cloudflare' | 'lokal'
   fallbackText?: string

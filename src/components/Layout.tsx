@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart2,
   BookOpen,
+  Camera,
   Home,
   Info,
   MessageSquareText,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { ManualTxModal } from './ManualTxModal'
+import { ReceiptScanModal } from './ReceiptScanModal'
 import { GuideModal } from './GuideModal'
 import { CashlyLeafBadge } from './BrandMark'
 import { registerOverlay, unregisterOverlay } from '../lib/systemBar'
@@ -29,6 +31,7 @@ export const Layout: React.FC = () => {
   const [infoOpen, setInfoOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualType, setManualType] = useState<TransactionType>('keluar')
+  const [receiptOpen, setReceiptOpen] = useState(false)
 
   const isAiPage = location.pathname === '/ai'
 
@@ -185,36 +188,46 @@ export const Layout: React.FC = () => {
                 </div>
               </button>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => openManual('keluar')}
-                  className="min-h-[54px] flex items-center gap-2.5 p-3 rounded-2xl bg-cashly-bg hover:bg-primary-50 border border-[#EDF2F5] transition-colors text-left"
+                  className="min-h-[76px] flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-cashly-bg hover:bg-primary-50 border border-[#EDF2F5] transition-colors text-center"
                 >
                   <span className="w-9 h-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
                     <PenLine className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <div>
-                    <div className="font-heading font-semibold text-xs text-cashly-ink">
-                      Input Manual
-                    </div>
-                    <div className="text-[11px] text-cashly-muted">Masuk / Keluar</div>
+                  <div className="font-heading font-semibold text-xs text-cashly-ink leading-tight">
+                    Manual
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFabOpen(false)
+                    setReceiptOpen(true)
+                  }}
+                  className="min-h-[76px] flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-cashly-bg hover:bg-primary-50 border border-[#EDF2F5] transition-colors text-center"
+                >
+                  <span className="w-9 h-9 rounded-full bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
+                    <Camera className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="font-heading font-semibold text-xs text-cashly-ink leading-tight">
+                    Foto Struk
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => openManual('transfer')}
-                  className="min-h-[54px] flex items-center gap-2.5 p-3 rounded-2xl bg-cashly-bg hover:bg-primary-50 border border-[#EDF2F5] transition-colors text-left"
+                  className="min-h-[76px] flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-cashly-bg hover:bg-primary-50 border border-[#EDF2F5] transition-colors text-center"
                 >
                   <span className="w-9 h-9 rounded-full bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
                     <Repeat className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <div>
-                    <div className="font-heading font-semibold text-xs text-cashly-ink">
-                      Transfer
-                    </div>
-                    <div className="text-[11px] text-cashly-muted">Pindah dompet</div>
+                  <div className="font-heading font-semibold text-xs text-cashly-ink leading-tight">
+                    Transfer
                   </div>
                 </button>
               </div>
@@ -339,6 +352,7 @@ export const Layout: React.FC = () => {
         initialType={manualType}
         onClose={() => setManualOpen(false)}
       />
+      <ReceiptScanModal open={receiptOpen} onClose={() => setReceiptOpen(false)} />
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   )

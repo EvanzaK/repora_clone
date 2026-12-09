@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronUp, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronUp, PieChart, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import {
   formatRupiah,
@@ -13,6 +13,7 @@ import { Category, CategoryGroup } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { CategoryBadgeIcon } from '../components/BrandMark'
+import { SalaryAllocatorModal } from '../components/SalaryAllocatorModal'
 
 const GROUPS: Array<{ key: Exclude<CategoryGroup, 'pemasukan'>; label: string }> = [
   { key: 'kebutuhan', label: 'Kebutuhan' },
@@ -36,6 +37,8 @@ export const BudgetPage: React.FC = () => {
   const period = getPeriodProgress(profile.awal_periode)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [ratioModal, setRatioModal] = useState(false)
+  const [salaryModal, setSalaryModal] = useState(false)
+  const [salaryToast, setSalaryToast] = useState('')
   const [catModal, setCatModal] = useState(false)
   const [newCatNama, setNewCatNama] = useState('')
   const [newCatGroup, setNewCatGroup] = useState<Exclude<CategoryGroup, 'pemasukan'>>('kebutuhan')
@@ -141,7 +144,15 @@ export const BudgetPage: React.FC = () => {
             Proporsi {profile.persen_kebutuhan}/{profile.persen_keinginan}/{profile.persen_tabungan}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSalaryModal(true)}
+            className="h-9 px-3 rounded-full bg-primary-700 hover:bg-primary-800 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors"
+          >
+            <PieChart className="w-3.5 h-3.5" aria-hidden="true" />
+            Bagi Gaji
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -151,7 +162,7 @@ export const BudgetPage: React.FC = () => {
               setTabungan(profile.persen_tabungan)
               setRatioModal(true)
             }}
-            className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 flex items-center gap-1.5 transition-colors"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             Ubah %
@@ -169,6 +180,22 @@ export const BudgetPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {salaryToast && (
+        <div
+          role="status"
+          className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-cashly-income"
+        >
+          <span>{salaryToast}</span>
+          <button
+            type="button"
+            onClick={() => setSalaryToast('')}
+            className="text-[11px] underline shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       {/* Hero Donut Progress Card matching 06 - Anggaran v2 */}
       <section className="cashly-card p-6 flex flex-col items-center text-center">
@@ -459,6 +486,12 @@ export const BudgetPage: React.FC = () => {
           </button>
         </form>
       </Modal>
+
+      <SalaryAllocatorModal
+        open={salaryModal}
+        onClose={() => setSalaryModal(false)}
+        onApplied={(msg) => setSalaryToast(msg)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

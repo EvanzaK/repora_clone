@@ -4,6 +4,8 @@ import {
   AIMessage,
   AssetItem,
   BudgetItem,
+  BudgetPlanDraft,
+  BudgetPlanItem,
   Category,
   DebtItem,
   DraftTransaction,
@@ -19,6 +21,8 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { createSeedData } from '../lib/seedData'
 import { parseMessageLocally } from '../lib/localAiParser'
+import { buildCategoryBudgetAllocation } from '../lib/salaryAllocator'
+import { ReceiptScanResult } from '../lib/receiptOcr'
 import {
   formatRupiah,
   getCurrentPeriodYM,
@@ -48,6 +52,17 @@ const REPORT_RANGE_KEY = 'cashly_report_range_v1'
 const AI_ALIASES_KEY = 'cashly_ai_aliases_v1'
 const NOTIF_PREFS_KEY = 'cashly_notif_prefs_v1'
 const PIN_HASH_KEY = 'cashly_pin_hash_v1'
+const ANTI_BONCOS_KEY = 'rupera_anti_boncos_v1'
+
+function loadAntiBoncosEnabled(): boolean {
+  try {
+    const raw = localStorage.getItem(ANTI_BONCOS_KEY)
+    if (raw === '0' || raw === 'false') return false
+  } catch {
+    // ignore
+  }
+  return true
+}
 
 const DEFAULT_NOTIF_PREFS: NotificationPrefs = {
   pengingatHarian: false,
@@ -167,6 +182,10 @@ interface CashlyContextValue {
   pushSubscribed: boolean
   appPinEnabled: boolean
   pinUnlocked: boolean
+  antiBoncosEnabled: boolean
+  setAntiBoncosEnabled: (enabled: boolean) => void
+  pendingSalaryOffer: number | null
+  dismissSalaryOffer: () => void
 
   // Auth & Profile
   passwordRecovery: boolean
@@ -203,6 +222,7 @@ interface CashlyContextValue {
 
   // Budgets & Categories
   upsertBudget: (categoryId: string, batas: number, periode?: string) => Promise<void>
+  applyBudgetPlan: (plan: BudgetPlanDraft) => Promise<void>
   addCategory: (cat: Omit<Category, 'id'>) => Promise<void>
   deleteCategory: (id: string) => Promise<void>
 
@@ -227,6 +247,8 @@ interface CashlyContextValue {
   // AI Assistant
   sendAIMessage: (text: string) => Promise<void>
   confirmAIDrafts: (messageId: string, drafts: DraftTransaction[]) => Promise<void>
+  confirmAIBudgetPlan: (messageId: string, plan: BudgetPlanDraft) => Promise<void>
+  scanReceiptPhoto: (dataUrl: string) => Promise<ReceiptScanResult>
   cancelAIDraft: (messageId: string) => void
   clearAIChat: () => void
 
@@ -247,7 +269,7 @@ function createWelcomeMessages(): AIMessage[] {
     {
       id: 'welcome-ai',
       role: 'assistant',
-      isi: 'Halo, saya **Rupera AI**.\nKetik aktivitas keuanganmu seperti chat biasa, misalnya:\n- *"kopi 18rb pakai gopay"*\n- *"beli bensin 20rb bca, parkir 2rb tunai"*\n- *"gajian 5jt masuk bca"*\n- *"pengeluaran makan bulan ini berapa?"*\n\nSetiap catatan akan selalu meminta **konfirmasi** darimu sebelum disimpan.',
+      isi: 'Halo, saya **Rupera AI**, asisten keuangan pribadimu.\nSaya bisa membantu:\n- **Catat transaksi**: *"kopi 18rb pakai gopay"*, *"gajian 5jt masuk bca"*\n- **Atur anggaran bulanan otomatis**: *"atur anggaran dari gaji 5jt"* atau *"bagi gaji 6jt rasio 60/20/20"*\n- **Saran & evaluasi keuangan**: *"bagaimana cara mengatur keuanganku?"* atau *"aku boros di mana bulan ini?"*\n\nSemua perubahan selalu menunggu **konfirmasi** darimu sebelum disimpan.',
       status: 'info',
       provider: isSupabaseConfigured ? 'cloudflare' : 'lokal',
       created_at: new Date().toISOString(),
@@ -336,9 +358,22 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [pushSubscribed, setPushSubscribed] = useState(false)
   const [appPinEnabled, setAppPinEnabled] = useState<boolean>(() => hasStoredPin())
   const [pinUnlocked, setPinUnlocked] = useState<boolean>(() => !hasStoredPin())
+  const [antiBoncosEnabled, setAntiBoncosEnabledState] = useState<boolean>(() => loadAntiBoncosEnabled())
+  const [pendingSalaryOffer, setPendingSalaryOffer] = useState<number | null>(null)
   const [state, setState] = useState<StoredState>(() => loadLocalState())
   const [aiSending, setAiSending] = useState(false)
   const aiDailyLimit = 50
+
+  const setAntiBoncosEnabled = (enabled: boolean) => {
+    setAntiBoncosEnabledState(enabled)
+    try {
+      localStorage.setItem(ANTI_BONCOS_KEY, enabled ? '1' : '0')
+    } catch {
+      // ignore
+    }
+  }
+
+  const dismissSalaryOffer = () => setPendingSalaryOffer(null)
 
   useEffect(() => {
     let active = true
@@ -818,6 +853,13 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : prev.goals,
       }))
     }
+
+    if (normalizedType === 'masuk' && normalizedNominal >= 500_000) {
+      const catName = state.categories.find((c) => c.id === cleanPayload.category_id)?.nama || ''
+      if (/gaji/i.test(catName) || /\b(gaji|gajian|salary|thr)\b/i.test(cleanPayload.judul)) {
+        setPendingSalaryOffer(normalizedNominal)
+      }
+    }
   }
 
   const updateTransaction = async (id: string, patch: Partial<Transaction>) => {
@@ -1028,6 +1070,71 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ? prev.budgets.map((b) => (b.id === existing.id ? { ...b, batas } : b))
         : [...prev.budgets, { id: generateId(), periode, category_id: categoryId, batas }],
     }))
+  }
+
+  const applyBudgetPlan = async (plan: BudgetPlanDraft) => {
+    const periode = getCurrentPeriodYM()
+    await updateProfile({
+      persen_kebutuhan: plan.persen_kebutuhan,
+      persen_keinginan: plan.persen_keinginan,
+      persen_tabungan: plan.persen_tabungan,
+    })
+
+    const validItems = plan.items.filter((item) => item.category_id && item.batas > 0)
+    if (validItems.length === 0) return
+
+    const updatedMap = new Map<string, BudgetItem>()
+    for (const b of state.budgets) {
+      updatedMap.set(`${b.periode}::${b.category_id}`, b)
+    }
+
+    if (mode === 'supabase' && supabase) {
+      const uid = await getSupabaseUserId()
+      for (const item of validItems) {
+        const key = `${periode}::${item.category_id}`
+        const existing = updatedMap.get(key)
+        if (existing) {
+          const { error } = await supabase
+            .from('budgets')
+            .update({ batas: item.batas })
+            .eq('id', existing.id)
+          if (error) throw new Error(error.message)
+          updatedMap.set(key, { ...existing, batas: item.batas })
+        } else {
+          const { data, error } = await supabase
+            .from('budgets')
+            .insert({ user_id: uid, periode, category_id: item.category_id, batas: item.batas })
+            .select()
+            .single()
+          if (error) throw new Error(error.message)
+          if (data) {
+            const created = { ...(data as BudgetItem), batas: Number((data as BudgetItem).batas) || 0 }
+            updatedMap.set(key, created)
+          }
+        }
+      }
+    } else {
+      for (const item of validItems) {
+        const key = `${periode}::${item.category_id}`
+        const existing = updatedMap.get(key)
+        if (existing) {
+          updatedMap.set(key, { ...existing, batas: item.batas })
+        } else {
+          updatedMap.set(key, {
+            id: generateId(),
+            periode,
+            category_id: item.category_id,
+            batas: item.batas,
+          })
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      budgets: Array.from(updatedMap.values()),
+    }))
+    setPendingSalaryOffer(null)
   }
 
   const addCategory = async (cat: Omit<Category, 'id'>) => {
@@ -1313,11 +1420,42 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       if (mode === 'supabase' && supabase) {
         const period = getPeriodProgress(state.profile.awal_periode)
-        const monthTx = state.transactions.filter((t) =>
+        const monthTx = activeTransactions.filter((t) =>
           isDateInPeriod(t.tanggal, period.startISO, period.endISO)
         )
         const totalIn = monthTx.filter((t) => t.tipe === 'masuk').reduce((s, t) => s + t.nominal, 0)
         const totalOut = monthTx.filter((t) => t.tipe === 'keluar').reduce((s, t) => s + t.nominal, 0)
+        const totalLiquid = state.wallets.reduce((s, w) => s + (walletBalances[w.id] ?? w.saldo_awal), 0)
+
+        const byCat = new Map<string, number>()
+        monthTx
+          .filter((t) => t.tipe === 'keluar')
+          .forEach((t) => {
+            const name = state.categories.find((c) => c.id === t.category_id)?.nama || 'Lainnya'
+            byCat.set(name, (byCat.get(name) || 0) + t.nominal)
+          })
+        const topCats = Array.from(byCat.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([k, v]) => `${k} Rp${v}`)
+          .join(', ')
+
+        const currentYM = getCurrentPeriodYM()
+        const activeBudgetTotal = state.budgets
+          .filter((b) => b.periode === currentYM)
+          .reduce((s, b) => s + b.batas, 0)
+
+        const summaryContext = [
+          `Saldo total: Rp${totalLiquid}`,
+          `Masuk periode: Rp${totalIn}`,
+          `Keluar periode: Rp${totalOut}`,
+          `Rasio: ${state.profile.persen_kebutuhan}/${state.profile.persen_keinginan}/${state.profile.persen_tabungan}`,
+          `Anggaran aktif: Rp${activeBudgetTotal}`,
+          topCats ? `Top keluar: ${topCats}` : '',
+        ]
+          .filter(Boolean)
+          .join(' | ')
+          .slice(0, 410)
 
         const { data: sessionData } = await supabase.auth.getSession()
         const accessToken = sessionData.session?.access_token
@@ -1334,7 +1472,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             wallets: state.wallets.map((w) => w.nama),
             categories: state.categories.map((c) => `${c.nama} (${c.tipe})`),
             defaultWallet: defaultWallet?.nama || 'Tunai',
-            summaryContext: `Total masuk bulan ini: Rp${totalIn}, Total keluar bulan ini: Rp${totalOut}`,
+            summaryContext,
             aliases: aiAliases.map((a) => `${a.singkatan} = ${a.arti}`),
           },
         })
@@ -1386,12 +1524,67 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
         })
 
+        let mappedBudgetPlan: BudgetPlanDraft | undefined
+        if (data.budget_plan && Number(data.budget_plan.gaji) > 0) {
+          const rawBp = data.budget_plan
+          const gaji = normalizeNominal(rawBp.gaji)
+          const keb = Math.max(0, Math.min(100, Math.round(Number(rawBp.persen_kebutuhan) || 50)))
+          const kei = Math.max(0, Math.min(100, Math.round(Number(rawBp.persen_keinginan) || 30)))
+          const tab = Math.max(0, Math.min(100, Math.round(Number(rawBp.persen_tabungan) || 20)))
+          const validRatio = keb + kei + tab === 100
+
+          const rawItems: BudgetPlanItem[] = Array.isArray(rawBp.items)
+            ? rawBp.items
+                .map((it: any) => {
+                  const matched = state.categories.find(
+                    (c) =>
+                      c.tipe === 'keluar' &&
+                      c.nama.toLowerCase() === String(it.kategori_nama || '').toLowerCase()
+                  )
+                  if (!matched) return null
+                  const batas = normalizeNominal(it.batas)
+                  if (batas <= 0) return null
+                  return {
+                    category_id: matched.id,
+                    kategori_nama: matched.nama,
+                    kelompok:
+                      matched.kelompok === 'pemasukan'
+                        ? 'kebutuhan'
+                        : (matched.kelompok as BudgetPlanItem['kelompok']),
+                    batas,
+                  }
+                })
+                .filter(Boolean) as BudgetPlanItem[]
+            : []
+
+          if (rawItems.length > 0 && validRatio) {
+            mappedBudgetPlan = {
+              gaji,
+              persen_kebutuhan: keb,
+              persen_keinginan: kei,
+              persen_tabungan: tab,
+              items: rawItems,
+              ringkasan: typeof rawBp.ringkasan === 'string' ? rawBp.ringkasan : undefined,
+            }
+          } else {
+            mappedBudgetPlan = buildCategoryBudgetAllocation(
+              gaji,
+              validRatio ? keb : 50,
+              validRatio ? kei : 30,
+              validRatio ? tab : 20,
+              state.categories
+            )
+          }
+        }
+
+        const hasActionCard = mappedDrafts.length > 0 || Boolean(mappedBudgetPlan)
         const replyMsg: AIMessage = {
           id: generateId(),
           role: 'assistant',
           isi: data.reply,
           drafts: mappedDrafts.length > 0 ? mappedDrafts : undefined,
-          status: mappedDrafts.length > 0 ? 'draf' : 'info',
+          budgetPlan: mappedBudgetPlan,
+          status: hasActionCard ? 'draf' : 'info',
           provider: data.provider || 'groq',
           created_at: new Date().toISOString(),
         }
@@ -1412,16 +1605,20 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         trimmed,
         state.wallets,
         state.categories,
-        state.transactions,
-        state.profile.dompet_default_id
+        activeTransactions,
+        state.profile.dompet_default_id,
+        state.profile,
+        state.budgets
       )
 
+      const hasLocalCard = parsed.drafts.length > 0 || Boolean(parsed.budgetPlan)
       const replyMsg: AIMessage = {
         id: generateId(),
         role: 'assistant',
         isi: parsed.reply,
         drafts: parsed.drafts.length > 0 ? parsed.drafts : undefined,
-        status: parsed.drafts.length > 0 ? 'draf' : 'info',
+        budgetPlan: parsed.budgetPlan,
+        status: hasLocalCard ? 'draf' : 'info',
         provider: 'lokal',
         created_at: new Date().toISOString(),
       }
@@ -1566,6 +1763,72 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         doneNote,
       ],
     }))
+  }
+
+  const confirmAIBudgetPlan = async (messageId: string, plan: BudgetPlanDraft) => {
+    await applyBudgetPlan(plan)
+    const count = plan.items.filter((it) => it.batas > 0).length
+    const doneNote: AIMessage = {
+      id: generateId(),
+      role: 'assistant',
+      isi: `Anggaran bulan ini berhasil diterapkan ke **${count} kategori** dengan rasio **${plan.persen_kebutuhan}/${plan.persen_keinginan}/${plan.persen_tabungan}** dari gaji **${formatRupiah(plan.gaji)}**. Kamu bisa melihat dan mengubahnya kapan saja di menu Anggaran.`,
+      status: 'info',
+      created_at: new Date().toISOString(),
+    }
+    setState((prev) => ({
+      ...prev,
+      aiMessages: [
+        ...prev.aiMessages.map((m) =>
+          m.id === messageId ? { ...m, budgetPlan: plan, status: 'dikonfirmasi' as const } : m
+        ),
+        doneNote,
+      ],
+    }))
+  }
+
+  const scanReceiptPhoto = async (dataUrl: string): Promise<ReceiptScanResult> => {
+    const fallback: ReceiptScanResult = {
+      judul: 'Belanja Struk',
+      nominal: 0,
+      tanggal: getTodayISO(),
+      kategori_nama: 'Belanja',
+      catatan: '',
+      provider: 'manual_fallback',
+    }
+    if (mode !== 'supabase' || !supabase) {
+      await new Promise((r) => setTimeout(r, 420))
+      return fallback
+    }
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const accessToken = sessionData.session?.access_token
+      if (!accessToken) return fallback
+
+      const { data, error } = await supabase.functions.invoke('ai-assistant', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: {
+          action: 'scan_receipt',
+          imageDataUrl: dataUrl,
+          categories: state.categories.filter((c) => c.tipe === 'keluar').map((c) => c.nama),
+        },
+      })
+
+      if (error || !data || !data.receipt) return fallback
+      const r = data.receipt
+      return {
+        judul: String(r.judul || 'Belanja Struk').slice(0, 60),
+        nominal: normalizeNominal(r.nominal),
+        tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(r.tanggal || '')) ? String(r.tanggal) : getTodayISO(),
+        kategori_nama: String(r.kategori_nama || 'Belanja'),
+        catatan: String(r.catatan || '').slice(0, 140),
+        item_count: typeof r.item_count === 'number' ? r.item_count : undefined,
+        provider: 'vision',
+      }
+    } catch {
+      return fallback
+    }
   }
 
   const cancelAIDraft = (messageId: string) => {
@@ -2127,6 +2390,10 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         pushSubscribed,
         appPinEnabled,
         pinUnlocked,
+        antiBoncosEnabled,
+        setAntiBoncosEnabled,
+        pendingSalaryOffer,
+        dismissSalaryOffer,
         passwordRecovery,
         signIn,
         signUp,
@@ -2155,6 +2422,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateWallet,
         deleteWallet,
         upsertBudget,
+        applyBudgetPlan,
         addCategory,
         deleteCategory,
         addGoal,
@@ -2172,6 +2440,8 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         deleteRecurring,
         sendAIMessage,
         confirmAIDrafts,
+        confirmAIBudgetPlan,
+        scanReceiptPhoto,
         cancelAIDraft,
         clearAIChat,
         exportTransactionsCSV,

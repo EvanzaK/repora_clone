@@ -21,6 +21,7 @@ import { PrivacyAmount } from '../components/PrivacyAmount'
 import { CategoryBadgeIcon, HeroMountainWave } from '../components/BrandMark'
 import { ManualTxModal } from '../components/ManualTxModal'
 import { Modal } from '../components/Modal'
+import { SalaryAllocatorModal } from '../components/SalaryAllocatorModal'
 import { TransactionDetailModal } from '../components/TransactionDetailModal'
 import { Transaction, TransactionType, WalletType } from '../types'
 import {
@@ -65,6 +66,8 @@ export const DashboardPage: React.FC = () => {
     transactions,
     privacyMode,
     togglePrivacyMode,
+    pendingSalaryOffer,
+    dismissSalaryOffer,
   } = useCashly()
 
   const todayISO = getTodayISO()
@@ -80,6 +83,9 @@ export const DashboardPage: React.FC = () => {
   const [manualType, setManualType] = useState<TransactionType>('keluar')
   const [moreOpen, setMoreOpen] = useState(false)
   const [detailTx, setDetailTx] = useState<Transaction | null>(null)
+  const [salaryModalOpen, setSalaryModalOpen] = useState(false)
+  const [salaryModalAmount, setSalaryModalAmount] = useState(0)
+  const [salaryNotice, setSalaryNotice] = useState('')
   const walletMenuContainerRef = useRef<HTMLDivElement>(null)
 
   const selectedWallet = useMemo(
@@ -264,6 +270,59 @@ export const DashboardPage: React.FC = () => {
           Rupera AI
         </button>
       </div>
+
+      {pendingSalaryOffer && pendingSalaryOffer > 0 && (
+        <section
+          aria-label="Tawaran bagi gaji otomatis"
+          className="rounded-2xl bg-white border border-primary-200 p-3.5 shadow-card space-y-2.5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="font-heading text-[13px] font-semibold text-cashly-ink">
+                Gaji {formatRupiah(pendingSalaryOffer)} sudah tercatat
+              </div>
+              <p className="text-xs text-cashly-muted mt-0.5">
+                Mau langsung bagi otomatis ke anggaran bulan ini sesuai proporsimu?
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSalaryModalAmount(pendingSalaryOffer)
+                setSalaryModalOpen(true)
+              }}
+              className="flex-1 min-h-[40px] px-3 rounded-xl emerald-cta text-white text-xs font-semibold"
+            >
+              Bagi Gaji Sekarang
+            </button>
+            <button
+              type="button"
+              onClick={dismissSalaryOffer}
+              className="min-h-[40px] px-3.5 rounded-xl bg-cashly-bg border border-cashly-border text-xs font-semibold text-cashly-muted hover:text-cashly-ink"
+            >
+              Nanti
+            </button>
+          </div>
+        </section>
+      )}
+
+      {salaryNotice && (
+        <div
+          role="status"
+          className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-cashly-income"
+        >
+          <span>{salaryNotice}</span>
+          <button
+            type="button"
+            onClick={() => setSalaryNotice('')}
+            className="text-[11px] underline shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       {/* Obsidian-Emerald Hero Card — Wave strictly contained ABOVE divider */}
       <section
@@ -806,6 +865,13 @@ export const DashboardPage: React.FC = () => {
         open={manualOpen}
         initialType={manualType}
         onClose={() => setManualOpen(false)}
+      />
+
+      <SalaryAllocatorModal
+        open={salaryModalOpen}
+        initialSalary={salaryModalAmount}
+        onClose={() => setSalaryModalOpen(false)}
+        onApplied={(msg) => setSalaryNotice(msg)}
       />
 
       <TransactionDetailModal
