@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
+  Check,
+  ChevronDown,
   Eye,
   EyeOff,
   HandCoins,
@@ -20,7 +22,7 @@ import { CategoryBadgeIcon, HeroMountainWave } from '../components/BrandMark'
 import { ManualTxModal } from '../components/ManualTxModal'
 import { Modal } from '../components/Modal'
 import { TransactionDetailModal } from '../components/TransactionDetailModal'
-import { Transaction, TransactionType } from '../types'
+import { Transaction, TransactionType, WalletType } from '../types'
 import {
   formatCompactRupiah,
   formatDateHeading,
@@ -33,6 +35,13 @@ import {
   isDateInPeriod,
 } from '../lib/format'
 import { computeTotalLiquidBalance } from '../lib/balance'
+
+const WALLET_TYPE_LABELS: Record<WalletType, string> = {
+  bank: 'Bank',
+  ewallet: 'E-Wallet',
+  tunai: 'Kas fisik',
+  kartu_kredit: 'Kartu Kredit',
+}
 
 const MORE_FEATURES = [
   { label: 'Anggaran', path: '/budget', icon: PieChart, bg: 'bg-[#E3F7F1]', fg: 'text-[#055A4B]' },
@@ -65,10 +74,45 @@ export const DashboardPage: React.FC = () => {
   )
 
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [selectedWalletId, setSelectedWalletId] = useState<string>('all')
+  const [walletMenuOpen, setWalletMenuOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualType, setManualType] = useState<TransactionType>('keluar')
   const [moreOpen, setMoreOpen] = useState(false)
   const [detailTx, setDetailTx] = useState<Transaction | null>(null)
+  const walletMenuContainerRef = useRef<HTMLDivElement>(null)
+
+  const selectedWallet = useMemo(
+    () => (selectedWalletId === 'all' ? null : wallets.find((w) => w.id === selectedWalletId) || null),
+    [selectedWalletId, wallets]
+  )
+
+  useEffect(() => {
+    if (selectedWalletId !== 'all' && !wallets.some((w) => w.id === selectedWalletId)) {
+      setSelectedWalletId('all')
+    }
+  }, [selectedWalletId, wallets])
+
+  useEffect(() => {
+    if (!walletMenuOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        walletMenuContainerRef.current &&
+        !walletMenuContainerRef.current.contains(e.target as Node)
+      ) {
+        setWalletMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setWalletMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [walletMenuOpen])
 
   const openQuickTx = (type: TransactionType) => {
     setManualType(type)
@@ -76,11 +120,15 @@ export const DashboardPage: React.FC = () => {
   }
 
   const todayStats = useMemo(() => {
-    const todayTx = transactions.filter((t) => t.tanggal === todayISO)
+    const todayTx = transactions.filter((t) => {
+      if (t.tanggal !== todayISO) return false
+      if (!selectedWallet) return true
+      return t.wallet_id === selectedWallet.id
+    })
     const masuk = todayTx.filter((t) => t.tipe === 'masuk').reduce((s, t) => s + t.nominal, 0)
     const keluar = todayTx.filter((t) => t.tipe === 'keluar').reduce((s, t) => s + t.nominal, 0)
     return { masuk, keluar }
-  }, [transactions, todayISO])
+  }, [transactions, todayISO, selectedWallet])
 
   const monthStats = useMemo(() => {
     const monthTx = transactions.filter((t) => isDateInPeriod(t.tanggal, startISO, endISO))
@@ -161,6 +209,11 @@ export const DashboardPage: React.FC = () => {
     [selectedDay, transactions]
   )
 
+  const displayedBalance = selectedWallet
+    ? walletBalances[selectedWallet.id] ?? Number(selectedWallet.saldo_awal) ?? 0
+    : monthStats.totalLiquidCash
+  const liquidWalletCount = wallets.filter((w) => w.tipe !== 'kartu_kredit').length
+
   const recentTx = transactions.slice(0, 5)
   const dayRingPct = Math.round((dayIndex / totalDays) * 100)
   const netRatioPct =
@@ -214,23 +267,49 @@ export const DashboardPage: React.FC = () => {
 
       {/* Obsidian-Emerald Hero Card — Wave strictly contained ABOVE divider */}
       <section
+        ref={walletMenuContainerRef}
         aria-label="Ringkasan saldo dan hari ini"
-        className="emerald-hero overflow-hidden rounded-[22px] text-white"
+        className="emerald-hero relative rounded-[22px] text-white"
       >
-        <div className="relative overflow-hidden px-5 pt-5 pb-4">
+        <div className="relative overflow-hidden rounded-t-[22px] px-5 pt-4 pb-4">
           <HeroMountainWave className="pointer-events-none select-none absolute bottom-0 right-0 w-[44%] h-[84%]" />
 
           <div className="relative z-10">
-            <div className="text-xs font-medium text-[#A4D8CA]">Total Saldo</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-medium text-[#A4D8CA] truncate">
+                {selectedWallet ? `Saldo · ${selectedWallet.nama}` : 'Total Saldo'}
+              </div>
 
-            <div className="mt-1 flex items-center gap-2.5 min-h-[40px]">
+              {wallets.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setWalletMenuOpen((v) => !v)}
+                  aria-haspopup="listbox"
+                  aria-expanded={walletMenuOpen}
+                  aria-label="Pilih dompet untuk melihat saldo"
+                  className="h-7 max-w-[154px] px-2.5 rounded-full bg-white/[0.12] hover:bg-white/[0.2] active:bg-white/[0.24] border border-white/15 text-[11.5px] font-medium text-[#E2F7F0] inline-flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  <span className="truncate">
+                    {selectedWallet ? selectedWallet.nama : 'Semua Dompet'}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                      walletMenuOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
+
+            <div className="mt-1.5 flex items-center gap-2.5 min-h-[40px]">
               <div
                 className={`font-num text-[28px] sm:text-[30px] font-bold tracking-tight leading-none ${
-                  monthStats.totalLiquidCash < 0 ? 'text-rose-200' : 'text-white'
+                  displayedBalance < 0 ? 'text-rose-200' : 'text-white'
                 }`}
               >
                 <PrivacyAmount
-                  amount={monthStats.totalLiquidCash}
+                  amount={displayedBalance}
                   hidden={privacyMode}
                   size="hero"
                 />
@@ -250,26 +329,99 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#D8F3EB]">
-              {monthStats.totalLiquidCash < 0 ? (
+              {displayedBalance < 0 ? (
                 <ArrowDown className="w-3.5 h-3.5 text-rose-300 stroke-[2.5] shrink-0" aria-hidden="true" />
               ) : (
                 <ArrowUp className="w-3.5 h-3.5 text-[#10B981] stroke-[2.5] shrink-0" aria-hidden="true" />
               )}
               <span className="truncate">
-                {monthStats.totalLiquidCash < 0
-                  ? 'Saldo minus: pengeluaran melebihi saldo awal'
-                  : monthStats.hasBudget
-                    ? `Jatah harian ${formatRupiah(monthStats.dailyBudgetRemaining)} (${remainingDays} hari lagi)`
-                    : netRatioPct >= 0
-                      ? `Surplus ${netRatioPct}% periode ini`
-                      : `Pengeluaran bulan ini ${formatRupiah(monthStats.totalOut)}`}
+                {selectedWallet
+                  ? displayedBalance < 0
+                    ? selectedWallet.tipe === 'kartu_kredit'
+                      ? 'Tagihan kartu kredit berjalan'
+                      : 'Saldo minus: pengeluaran melebihi saldo awal'
+                    : `${WALLET_TYPE_LABELS[selectedWallet.tipe]} · Saldo aktif saat ini`
+                  : displayedBalance < 0
+                    ? 'Saldo minus: pengeluaran melebihi saldo awal'
+                    : monthStats.hasBudget
+                      ? `Jatah harian ${formatRupiah(monthStats.dailyBudgetRemaining)} (${remainingDays} hari lagi)`
+                      : netRatioPct >= 0
+                        ? `Surplus ${netRatioPct}% periode ini`
+                        : `Pengeluaran bulan ini ${formatRupiah(monthStats.totalOut)}`}
               </span>
             </div>
           </div>
         </div>
 
+        {/* Clean Anti-Slop Wallet Dropdown Menu */}
+        {walletMenuOpen && wallets.length > 0 && (
+          <div
+            role="listbox"
+            aria-label="Daftar dompet"
+            className="absolute right-4 top-12 z-30 w-56 max-h-[240px] overflow-y-auto rounded-[16px] bg-white text-cashly-ink border border-[#E2E8F0] shadow-modal p-1.5 space-y-0.5"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected={selectedWalletId === 'all'}
+              onClick={() => {
+                setSelectedWalletId('all')
+                setWalletMenuOpen(false)
+              }}
+              className={`w-full min-h-[40px] px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-left transition-colors ${
+                selectedWalletId === 'all'
+                  ? 'bg-[#F1F5F9] text-cashly-ink font-semibold'
+                  : 'text-[#475569] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              <div className="min-w-0">
+                <div className="text-xs leading-snug truncate">Semua Dompet</div>
+                <div className="text-[10.5px] font-normal text-cashly-muted">
+                  Gabungan {liquidWalletCount} dompet
+                </div>
+              </div>
+              {selectedWalletId === 'all' && (
+                <Check className="w-4 h-4 text-primary-700 shrink-0" aria-hidden="true" />
+              )}
+            </button>
+
+            <div className="h-px bg-[#F1F5F9] my-1" />
+
+            {wallets.map((w) => {
+              const active = selectedWalletId === w.id
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    setSelectedWalletId(w.id)
+                    setWalletMenuOpen(false)
+                  }}
+                  className={`w-full min-h-[40px] px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-left transition-colors ${
+                    active
+                      ? 'bg-[#F1F5F9] text-cashly-ink font-semibold'
+                      : 'text-[#475569] hover:bg-[#F8FAFC]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs leading-snug truncate">{w.nama}</div>
+                    <div className="text-[10.5px] font-normal text-cashly-muted">
+                      {WALLET_TYPE_LABELS[w.tipe]}
+                    </div>
+                  </div>
+                  {active && (
+                    <Check className="w-4 h-4 text-primary-700 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {/* Lower cashflow strip cleanly separated below divider with ZERO chart overlap */}
-        <div className="grid grid-cols-2 gap-3 px-5 py-3.5 border-t border-white/15 bg-black/10">
+        <div className="grid grid-cols-2 gap-3 px-5 py-3.5 border-t border-white/15 bg-black/10 rounded-b-[22px]">
           <div>
             <div className="text-[11px] text-[#A4D8CA]">Masuk hari ini</div>
             <div className="font-num text-sm font-semibold text-[#6EE7B7] mt-0.5">

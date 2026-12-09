@@ -114,7 +114,8 @@ function guessCategory(
     }
   }
 
-  return { category: filtered[0], guessed: true }
+  const fallbackOther = filtered.find((c) => /lain/i.test(c.nama))
+  return { category: fallbackOther || filtered[0], guessed: true }
 }
 
 function cleanTitle(segment: string, wallets: Wallet[]): string {

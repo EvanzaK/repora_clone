@@ -52,6 +52,7 @@ export function createSeedData(email = 'kepin@cashly.app', nama = 'Kepin') {
     { id: 'c-hiburan', nama: 'Hiburan', ikon: '🎬', tipe: 'keluar', kelompok: 'keinginan' },
     { id: 'c-tabung', nama: 'Tabungan', ikon: '🏦', tipe: 'keluar', kelompok: 'tabungan' },
     { id: 'c-invest', nama: 'Investasi', ikon: '📈', tipe: 'keluar', kelompok: 'tabungan' },
+    { id: 'c-lain-keluar', nama: 'Pengeluaran Lain-lain', ikon: '📦', tipe: 'keluar', kelompok: 'keinginan' },
     { id: 'c-gaji', nama: 'Gaji', ikon: '💼', tipe: 'masuk', kelompok: 'pemasukan' },
     { id: 'c-bonus', nama: 'Bonus & Freelance', ikon: '✨', tipe: 'masuk', kelompok: 'pemasukan' },
     { id: 'c-lain', nama: 'Pemasukan Lainnya', ikon: '💰', tipe: 'masuk', kelompok: 'pemasukan' },

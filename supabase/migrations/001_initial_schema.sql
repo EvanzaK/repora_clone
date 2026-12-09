@@ -311,6 +311,7 @@ begin
     (new.id, 'Hiburan', '🎬', 'keluar', 'keinginan'),
     (new.id, 'Tabungan', '🏦', 'keluar', 'tabungan'),
     (new.id, 'Investasi', '📈', 'keluar', 'tabungan'),
+    (new.id, 'Pengeluaran Lain-lain', '📦', 'keluar', 'keinginan'),
     (new.id, 'Gaji', '💼', 'masuk', 'pemasukan'),
     (new.id, 'Bonus & Freelance', '✨', 'masuk', 'pemasukan'),
     (new.id, 'Pemasukan Lainnya', '💰', 'masuk', 'pemasukan');

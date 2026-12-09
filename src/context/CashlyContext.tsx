@@ -298,7 +298,23 @@ function loadLocalState(): StoredState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      return JSON.parse(raw) as StoredState
+      const parsed = JSON.parse(raw) as StoredState
+      if (
+        Array.isArray(parsed.categories) &&
+        !parsed.categories.some((c) => c.tipe === 'keluar' && /lain/i.test(c.nama))
+      ) {
+        parsed.categories = [
+          ...parsed.categories,
+          {
+            id: 'c-lain-keluar',
+            nama: 'Pengeluaran Lain-lain',
+            ikon: '📦',
+            tipe: 'keluar',
+            kelompok: 'keinginan',
+          },
+        ]
+      }
+      return parsed
     }
   } catch {
     // ignore parse errors
@@ -517,6 +533,25 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
+    let loadedCategories = (cat.data as Category[]) || []
+    // Pastikan kategori bawaan "Pengeluaran Lain-lain" tersedia untuk akun lama maupun baru
+    if (!loadedCategories.some((c) => c.tipe === 'keluar' && /lain/i.test(c.nama))) {
+      const { data: createdOtherCat } = await supabase
+        .from('categories')
+        .insert({
+          user_id: userId,
+          nama: 'Pengeluaran Lain-lain',
+          ikon: '📦',
+          tipe: 'keluar',
+          kelompok: 'keinginan',
+        })
+        .select()
+        .maybeSingle()
+      if (createdOtherCat) {
+        loadedCategories = [...loadedCategories, createdOtherCat as Category]
+      }
+    }
+
     setState((prev) => ({
       ...prev,
       profile: profileData
@@ -543,7 +578,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...w,
         saldo_awal: normalizeSignedAmount(w.saldo_awal),
       })),
-      categories: (cat.data as Category[]) || [],
+      categories: loadedCategories,
       transactions: ((tx.data as Transaction[]) || []).map((t) => ({
         ...t,
         tipe: normalizeTxType(t.tipe),
