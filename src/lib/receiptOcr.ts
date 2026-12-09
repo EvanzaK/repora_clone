@@ -1,3 +1,12 @@
+export interface ReceiptBreakdown {
+  total_item?: number
+  subtotal?: number
+  diskon?: number
+  pajak?: number
+  tunai?: number
+  kembalian?: number
+}
+
 export interface ReceiptScanResult {
   judul: string
   nominal: number
@@ -5,15 +14,16 @@ export interface ReceiptScanResult {
   kategori_nama: string
   catatan: string
   item_count?: number
+  breakdown?: ReceiptBreakdown
   provider: 'vision' | 'manual_fallback'
   errorDetail?: string
 }
 
 /**
- * Compresses a receipt photo on-device (max 1024px, JPEG 0.78) so uploads are
- * fast (~150-300KB) on mobile connections.
+ * Compresses a receipt photo on-device (max 1600px, JPEG 0.85) so tall
+ * Indonesian thermal receipts keep crisp readable numbers while staying fast.
  */
-export async function compressImageToDataUrl(file: File, maxDim = 1024, quality = 0.78): Promise<string> {
+export async function compressImageToDataUrl(file: File, maxDim = 1600, quality = 0.85): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onerror = () => reject(new Error('Gagal membaca file gambar.'))

@@ -258,10 +258,10 @@ async function callCloudflare(systemPrompt: string, userMessage: string): Promis
 
 function parseVisionNominal(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return Math.max(0, Math.round(value))
+    return Math.max(0, Math.round(Math.abs(value)))
   }
   if (typeof value !== 'string') return 0
-  let s = value.trim().replace(/^rp\.?\s*/i, '')
+  let s = value.trim().replace(/^[+-]?\s*rp\.?\s*/i, '')
   s = s.replace(/[.,]\d{2}$/, '')
   const digits = s.replace(/\D/g, '')
   if (!digits) return 0
@@ -269,24 +269,140 @@ function parseVisionNominal(value: unknown): number {
   return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0
 }
 
+function parseVisionDate(value: unknown, fallbackISO: string): string {
+  if (typeof value !== 'string') return fallbackISO
+  const trimmed = value.trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed
+  // Format struk Indonesia: DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, DD/MM/YY
+  const dmy = trimmed.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})$/)
+  if (dmy) {
+    const day = Number(dmy[1])
+    const month = Number(dmy[2])
+    let year = Number(dmy[3])
+    if (year < 100) year += 2000
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && year >= 2020 && year <= 2035) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    }
+  }
+  return fallbackISO
+}
+
+interface ParsedReceiptBreakdown {
+  total_item: number
+  subtotal: number
+  diskon: number
+  pajak: number
+  total_akhir: number
+  tunai: number
+  kembalian: number
+  items_sum: number
+}
+
+function resolveReceiptTotal(b: ParsedReceiptBreakdown): number {
+  const { total_item, subtotal, diskon, pajak, total_akhir, tunai, kembalian, items_sum } = b
+  const netFromCash = tunai > 0 && kembalian > 0 && tunai > kembalian ? tunai - kembalian : 0
+  const netSubDisc = subtotal > 0 ? Math.max(0, subtotal - diskon) : 0
+  const netSubDiscTax = subtotal > 0 ? Math.max(0, subtotal - diskon + pajak) : 0
+
+  // 1. Jika ada bukti Tunai & Kembalian yang valid, selisih (Tunai - Kembalian) adalah uang riil yang keluar.
+  if (netFromCash >= 100) {
+    // Jika total_akhir sudah sangat dekat dengan netFromCash (selisih <= Rp1.000), atau total_akhir keliru mengambil tunai/kembalian/subtotal/total_item
+    if (
+      total_akhir <= 100 ||
+      total_akhir === total_item ||
+      total_akhir === tunai ||
+      total_akhir === kembalian ||
+      (diskon > 0 && total_akhir === subtotal) ||
+      Math.abs(total_akhir - netFromCash) <= 1000
+    ) {
+      return netFromCash
+    }
+    // Jika netFromCash cocok dengan subtotal - diskon (atau + pajak), maka netFromCash jauh lebih akurat
+    if (
+      (netSubDisc > 0 && Math.abs(netFromCash - netSubDisc) <= 1000) ||
+      (netSubDiscTax > 0 && Math.abs(netFromCash - netSubDiscTax) <= 1000)
+    ) {
+      return netFromCash
+    }
+  }
+
+  // 2. Cegah salah baca: total_akhir tidak boleh mengambil angka qty total_item (<= 100) jika ada nominal belanja
+  const looksLikeQty =
+    total_akhir > 0 &&
+    total_akhir <= 100 &&
+    (total_akhir === total_item || subtotal >= 500 || netFromCash >= 500 || tunai >= 500 || items_sum >= 500)
+
+  if (!looksLikeQty && total_akhir > 0) {
+    // Jika AI lupa mengurangi diskon (total_akhir masih sama persis dengan subtotal sebelum diskon)
+    if (subtotal > 0 && diskon > 0 && total_akhir === subtotal && netSubDisc > 0) {
+      return pajak > 0 && Math.abs(tunai - netSubDiscTax) <= 500 ? netSubDiscTax : netSubDisc
+    }
+    // Jika AI salah mengambil angka kembalian saat total sebenarnya lebih besar
+    if (kembalian > 0 && total_akhir === kembalian && netSubDisc > kembalian) {
+      return netSubDisc
+    }
+    // Jika AI salah mengambil angka tunai saat kembalian 0 tetapi subtotal - diskon (+ pajak) jelas lebih kecil
+    if (
+      tunai > 0 &&
+      total_akhir === tunai &&
+      netSubDisc > 0 &&
+      netSubDisc < tunai &&
+      diskon > 0 &&
+      (pajak === 0 || Math.abs(total_akhir - netSubDiscTax) > 500)
+    ) {
+      return netSubDisc
+    }
+    return total_akhir
+  }
+
+  // 3. Fallback deterministik bila total_akhir kosong atau terdeteksi sebagai qty item
+  if (netFromCash >= 100) return netFromCash
+  if (netSubDisc > 0) {
+    return pajak > 0 && netSubDiscTax > netSubDisc && (tunai === 0 || Math.abs(tunai - netSubDiscTax) <= 500)
+      ? netSubDiscTax
+      : netSubDisc
+  }
+  if (items_sum >= 100) return items_sum
+  if (subtotal >= 100) return subtotal
+  if (tunai >= 100) return tunai
+  return total_akhir
+}
+
 async function callVisionReceipt(
   imageDataUrl: string,
   todayISO: string,
   categories: string[]
 ): Promise<{ raw: string; provider: 'groq' | 'cloudflare' }> {
-  const prompt = `Kamu adalah pembaca struk belanja Indonesia. Baca gambar struk belanja atau bukti transfer ini dengan teliti, lalu balas HANYA dengan satu objek JSON valid tanpa teks tambahan dan tanpa markdown:
+  const prompt = `Kamu adalah ahli pembaca struk belanja Indonesia (Indomaret, Alfamart, Superindo, restoran, kafe, SPBU, apotek, dan bukti transfer).
+Pisahkan setiap baris ringkasan pada struk dengan SANGAT TELITI, lalu balas HANYA dengan satu objek JSON valid tanpa markdown dan tanpa penjelasan lain:
 {
-  "judul": "Nama toko atau keterangan singkat (mis. Belanja Indomaret)",
-  "nominal": 87500,
+  "nama_toko": "Nama toko/merchant (contoh: Indomaret, Alfamart, Mie Gacoan)",
+  "judul": "Keterangan singkat maksimal 40 karakter (contoh: Belanja Indomaret)",
   "tanggal": "${todayISO}",
   "kategori_nama": "Pilih paling cocok dari: ${categories.join(', ') || 'Belanja, Makan & Minum, Bahan Makanan, Pengeluaran Lain-lain'}",
-  "catatan": "Ringkasan 2-4 item utama bila terbaca",
-  "item_count": 3
+  "total_item": 3,
+  "subtotal": 52000,
+  "diskon": 5000,
+  "pajak_atau_biaya": 0,
+  "total_akhir": 47000,
+  "tunai_atau_bayar": 50000,
+  "kembalian": 3000,
+  "items": [
+    { "nama": "Nama barang", "qty": 1, "harga_total": 15000 }
+  ],
+  "catatan": "Ringkasan 2-4 barang utama yang dibeli"
 }
-Aturan penting:
-- "nominal" WAJIB berupa angka integer total pembayaran akhir (GRAND TOTAL / TOTAL / TOTAL BAYAR / TUNAI / QRIS dalam Rupiah, tanpa titik/koma, contoh 87500 bukan 87.500).
-- Jika ada beberapa angka, ambil total akhir yang dibayar pembeli (bukan kembalian dan bukan subtotal sebelum diskon).
-- Jika tanggal tidak terbaca, gunakan "${todayISO}".`
+
+ATURAN KRITIS MEMBEDAKAN ANGKA STRUK INDONESIA (WAJIB DIIKUTI):
+1. "total_item" = JUMLAH BARANG / QTY (contoh baris "TOTAL ITEM 3", "ITEM : 4", "QTY 5"). JANGAN PERNAH memasukkan jumlah item ke "total_akhir".
+2. "subtotal" = total harga barang SEBELUM diskon/potongan (contoh baris "HARGA JUAL", "SUBTOTAL", "TOTAL BELANJA" sebelum diskon). Jika tidak ada baris terpisah, isi 0.
+3. "diskon" = total potongan/voucher/hemat/promo (contoh baris "DISKON", "DISC", "POTONGAN", "ANDA HEMAT", "VOUCHER", "PROMO"). Tulis sebagai angka positif (misal 5000, bukan -5000). Jika tidak ada, isi 0.
+4. "pajak_atau_biaya" = hanya pajak/biaya tambahan yang DITAMBAHKAN di atas subtotal (seperti PB1/Tax/Service restoran atau ongkir). PENTING: Pada struk Indomaret/Alfamart, baris info "DPP=... PPN=..." di paling bawah SUDAH TERMASUK di dalam harga, jadi isi 0!
+5. "total_akhir" = TAGIHAN FINAL yang benar-benar harus dibayar pembeli SETELAH diskon (contoh baris "TOTAL", "GRAND TOTAL", "TOTAL BAYAR", "TOTAL HARGA", "NETT", "JUMLAH BAYAR"). BUKAN "TUNAI", BUKAN "KEMBALI", dan BUKAN "TOTAL ITEM".
+6. "tunai_atau_bayar" = nominal uang yang diserahkan pembeli atau nominal metode bayar (contoh baris "TUNAI", "CASH", "DIBAYAR", "QRIS", "DEBIT", "NON TUNAI").
+7. "kembalian" = uang kembali ke pembeli (contoh baris "KEMBALI", "KEMBALIAN", "CHANGE"). Jika bayar pas / QRIS / tidak ada kembalian, isi 0.
+8. Semua nominal WAJIB angka integer Rupiah murni tanpa titik/koma/Rp (contoh 47000, bukan "47.000").
+9. Jika tanggal di struk berformat DD/MM/YY atau DD-MM-YYYY, ubah ke YYYY-MM-DD. Jika tidak terbaca, pakai "${todayISO}".`
 
   const errors: string[] = []
   const groqKey = Deno.env.get('GROQ_API_KEY')
@@ -307,8 +423,8 @@ Aturan penting:
           },
           body: JSON.stringify({
             model,
-            temperature: 0.1,
-            max_tokens: 512,
+            temperature: 0.05,
+            max_tokens: 768,
             messages: [
               {
                 role: 'user',
@@ -370,7 +486,7 @@ Aturan penting:
                 ],
               },
             ],
-            max_tokens: 512,
+            max_tokens: 768,
           }),
         }
       )
@@ -494,15 +610,55 @@ Deno.serve(async (req) => {
       try {
         const { raw, provider } = await callVisionReceipt(imageDataUrl, todayISO, categories)
         const parsed = safeParseJson(raw)
+        const itemsArr = Array.isArray(parsed.items) ? parsed.items : []
+        const itemsSum = itemsArr.reduce(
+          (sum: number, it: Record<string, unknown>) => sum + parseVisionNominal(it?.harga_total),
+          0
+        )
+        const breakdown: ParsedReceiptBreakdown = {
+          total_item: Math.max(
+            0,
+            Math.round(Number(parsed.total_item ?? parsed.item_count) || itemsArr.length || 0)
+          ),
+          subtotal: parseVisionNominal(parsed.subtotal),
+          diskon: parseVisionNominal(parsed.diskon),
+          pajak: parseVisionNominal(parsed.pajak_atau_biaya ?? parsed.pajak),
+          total_akhir: parseVisionNominal(parsed.total_akhir ?? parsed.nominal),
+          tunai: parseVisionNominal(parsed.tunai_atau_bayar ?? parsed.tunai),
+          kembalian: parseVisionNominal(parsed.kembalian),
+          items_sum: itemsSum,
+        }
+        const finalNominal = resolveReceiptTotal(breakdown)
+        const merchantTitle =
+          sanitizeLabel(parsed.judul, 60) ||
+          (sanitizeLabel(parsed.nama_toko, 45)
+            ? `Belanja ${sanitizeLabel(parsed.nama_toko, 45)}`
+            : 'Belanja Struk')
+
+        let noteText = sanitizeLabel(parsed.catatan, 140)
+        if (!noteText && itemsArr.length > 0) {
+          noteText = itemsArr
+            .slice(0, 4)
+            .map((it: Record<string, unknown>) => sanitizeLabel(it?.nama, 30))
+            .filter(Boolean)
+            .join(', ')
+        }
+
         const receipt = {
-          judul: sanitizeLabel(parsed.judul, 60) || 'Belanja Struk',
-          nominal: parseVisionNominal(parsed.nominal),
-          tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.tanggal || ''))
-            ? String(parsed.tanggal)
-            : todayISO,
+          judul: merchantTitle,
+          nominal: finalNominal,
+          tanggal: parseVisionDate(parsed.tanggal, todayISO),
           kategori_nama: sanitizeLabel(parsed.kategori_nama, 50) || 'Pengeluaran Lain-lain',
-          catatan: sanitizeLabel(parsed.catatan, 160),
-          item_count: Math.max(0, Math.round(Number(parsed.item_count) || 0)),
+          catatan: noteText,
+          item_count: breakdown.total_item,
+          breakdown: {
+            total_item: breakdown.total_item,
+            subtotal: breakdown.subtotal,
+            diskon: breakdown.diskon,
+            pajak: breakdown.pajak,
+            tunai: breakdown.tunai,
+            kembalian: breakdown.kembalian,
+          },
           provider,
         }
         return new Response(JSON.stringify({ ...receipt, receipt }), {

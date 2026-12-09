@@ -1849,6 +1849,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         kategori_nama: String(r.kategori_nama || 'Belanja'),
         catatan: String(r.catatan || '').slice(0, 140),
         item_count: typeof r.item_count === 'number' ? r.item_count : undefined,
+        breakdown: r.breakdown && typeof r.breakdown === 'object' ? r.breakdown : undefined,
         provider: 'vision',
       }
     } catch (err) {

@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Calendar, Camera, Image as ImageIcon, Loader2, Receipt } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
 import { evaluateAntiBoncosWarnings } from '../lib/antiBoncos'
-import { formatRupiahInput, getTodayISO, parseRupiahInput } from '../lib/format'
-import { compressImageToDataUrl } from '../lib/receiptOcr'
+import { formatRupiah, formatRupiahInput, getTodayISO, parseRupiahInput } from '../lib/format'
+import { compressImageToDataUrl, ReceiptBreakdown } from '../lib/receiptOcr'
 import { AntiBoncosBanner } from './AntiBoncosBanner'
 import { Modal } from './Modal'
 
@@ -32,6 +32,7 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ open, onClos
   const [previewUrl, setPreviewUrl] = useState('')
   const [scanning, setScanning] = useState(false)
   const [scanNotice, setScanNotice] = useState('')
+  const [breakdown, setBreakdown] = useState<ReceiptBreakdown | null>(null)
   const [judul, setJudul] = useState('')
   const [nominalText, setNominalText] = useState('')
   const [tanggal, setTanggal] = useState(getTodayISO())
@@ -51,6 +52,7 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ open, onClos
     setPreviewUrl('')
     setScanning(false)
     setScanNotice('')
+    setBreakdown(null)
     setJudul('')
     setNominalText('')
     setTanggal(getTodayISO())
@@ -70,6 +72,7 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ open, onClos
     if (!file) return
     setErrorMsg('')
     setScanNotice('')
+    setBreakdown(null)
     setScanning(true)
     try {
       const dataUrl = await compressImageToDataUrl(file)
@@ -79,6 +82,7 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ open, onClos
       setNominalText(parsed.nominal > 0 ? formatRupiahInput(parsed.nominal) : '')
       setTanggal(parsed.tanggal || getTodayISO())
       setCatatan(parsed.catatan || '')
+      setBreakdown(parsed.breakdown || null)
 
       const matchedCat =
         expenseCategories.find(
@@ -272,6 +276,61 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ open, onClos
               Ganti
             </button>
           </div>
+
+          {!scanning &&
+            breakdown &&
+            ((breakdown.subtotal || 0) > 0 ||
+              (breakdown.diskon || 0) > 0 ||
+              (breakdown.tunai || 0) > 0 ||
+              (breakdown.kembalian || 0) > 0) && (
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-cashly-muted">
+                {(breakdown.total_item || 0) > 0 && (
+                  <span>
+                    Item: <strong className="font-num text-cashly-ink">{breakdown.total_item}</strong>
+                  </span>
+                )}
+                {(breakdown.subtotal || 0) > 0 && (
+                  <span>
+                    Subtotal:{' '}
+                    <strong className="font-num text-cashly-ink">
+                      {formatRupiah(breakdown.subtotal || 0)}
+                    </strong>
+                  </span>
+                )}
+                {(breakdown.diskon || 0) > 0 && (
+                  <span>
+                    Diskon:{' '}
+                    <strong className="font-num text-cashly-income">
+                      -{formatRupiah(breakdown.diskon || 0)}
+                    </strong>
+                  </span>
+                )}
+                {(breakdown.pajak || 0) > 0 && (
+                  <span>
+                    Pajak/Biaya:{' '}
+                    <strong className="font-num text-cashly-ink">
+                      +{formatRupiah(breakdown.pajak || 0)}
+                    </strong>
+                  </span>
+                )}
+                {(breakdown.tunai || 0) > 0 && (
+                  <span>
+                    Bayar:{' '}
+                    <strong className="font-num text-cashly-ink">
+                      {formatRupiah(breakdown.tunai || 0)}
+                    </strong>
+                  </span>
+                )}
+                {(breakdown.kembalian || 0) > 0 && (
+                  <span>
+                    Kembali:{' '}
+                    <strong className="font-num text-cashly-ink">
+                      {formatRupiah(breakdown.kembalian || 0)}
+                    </strong>
+                  </span>
+                )}
+              </div>
+            )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="min-w-0">
