@@ -275,9 +275,9 @@ export const DashboardPage: React.FC = () => {
           <HeroMountainWave className="pointer-events-none select-none absolute bottom-0 right-0 w-[44%] h-[84%]" />
 
           <div className="relative z-10">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-medium text-[#A4D8CA] truncate">
-                {selectedWallet ? `Saldo · ${selectedWallet.nama}` : 'Total Saldo'}
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="text-xs font-medium text-[#A4D8CA] shrink-0">
+                {selectedWallet ? 'Saldo' : 'Total Saldo'}
               </div>
 
               {wallets.length > 0 && (
@@ -287,9 +287,9 @@ export const DashboardPage: React.FC = () => {
                   aria-haspopup="listbox"
                   aria-expanded={walletMenuOpen}
                   aria-label="Pilih dompet untuk melihat saldo"
-                  className="h-7 max-w-[154px] px-2.5 rounded-full bg-white/[0.12] hover:bg-white/[0.2] active:bg-white/[0.24] border border-white/15 text-[11.5px] font-medium text-[#E2F7F0] inline-flex items-center gap-1 shrink-0 transition-colors"
+                  className="min-h-[28px] max-w-[72%] px-3 py-1 rounded-full bg-white/[0.12] hover:bg-white/[0.2] active:bg-white/[0.24] border border-white/15 text-[11.5px] font-medium text-[#E2F7F0] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <span className="truncate">
+                  <span className="text-left leading-tight break-words">
                     {selectedWallet ? selectedWallet.nama : 'Semua Dompet'}
                   </span>
                   <ChevronDown
@@ -358,7 +358,7 @@ export const DashboardPage: React.FC = () => {
           <div
             role="listbox"
             aria-label="Daftar dompet"
-            className="absolute right-4 top-12 z-30 w-56 max-h-[240px] overflow-y-auto rounded-[16px] bg-white text-cashly-ink border border-[#E2E8F0] shadow-modal p-1.5 space-y-0.5"
+            className="absolute right-4 top-12 z-30 min-w-[216px] max-w-[calc(100%-2rem)] max-h-[240px] overflow-y-auto rounded-[16px] bg-white text-cashly-ink border border-[#E2E8F0] shadow-modal p-1.5 space-y-0.5"
           >
             <button
               type="button"
@@ -368,14 +368,14 @@ export const DashboardPage: React.FC = () => {
                 setSelectedWalletId('all')
                 setWalletMenuOpen(false)
               }}
-              className={`w-full min-h-[40px] px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-left transition-colors ${
+              className={`w-full min-h-[40px] px-3 py-2 rounded-[10px] flex items-center justify-between gap-3 text-left transition-colors ${
                 selectedWalletId === 'all'
                   ? 'bg-[#F1F5F9] text-cashly-ink font-semibold'
                   : 'text-[#475569] hover:bg-[#F8FAFC]'
               }`}
             >
               <div className="min-w-0">
-                <div className="text-xs leading-snug truncate">Semua Dompet</div>
+                <div className="text-xs leading-snug whitespace-normal break-words">Semua Dompet</div>
                 <div className="text-[10.5px] font-normal text-cashly-muted">
                   Gabungan {liquidWalletCount} dompet
                 </div>
@@ -399,14 +399,14 @@ export const DashboardPage: React.FC = () => {
                     setSelectedWalletId(w.id)
                     setWalletMenuOpen(false)
                   }}
-                  className={`w-full min-h-[40px] px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-left transition-colors ${
+                  className={`w-full min-h-[40px] px-3 py-2 rounded-[10px] flex items-center justify-between gap-3 text-left transition-colors ${
                     active
                       ? 'bg-[#F1F5F9] text-cashly-ink font-semibold'
                       : 'text-[#475569] hover:bg-[#F8FAFC]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs leading-snug truncate">{w.nama}</div>
+                    <div className="text-xs leading-snug whitespace-normal break-words">{w.nama}</div>
                     <div className="text-[10.5px] font-normal text-cashly-muted">
                       {WALLET_TYPE_LABELS[w.tipe]}
                     </div>
