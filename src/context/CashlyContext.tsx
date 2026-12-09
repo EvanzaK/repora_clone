@@ -1813,6 +1813,7 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           action: 'scan_receipt',
           imageDataUrl: dataUrl,
           categories: state.categories.filter((c) => c.tipe === 'keluar').map((c) => c.nama),
+          wallets: state.wallets.map((w) => `${w.nama} (${w.tipe})`),
         },
       })
 
@@ -1847,6 +1848,8 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         nominal: parsedNominal,
         tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(r.tanggal || '')) ? String(r.tanggal) : getTodayISO(),
         kategori_nama: String(r.kategori_nama || 'Belanja'),
+        metode_bayar: typeof r.metode_bayar === 'string' ? r.metode_bayar : undefined,
+        dompet_nama: typeof r.dompet_nama === 'string' ? r.dompet_nama : undefined,
         catatan: String(r.catatan || '').slice(0, 140),
         item_count: typeof r.item_count === 'number' ? r.item_count : undefined,
         breakdown: r.breakdown && typeof r.breakdown === 'object' ? r.breakdown : undefined,

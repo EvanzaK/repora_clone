@@ -371,7 +371,8 @@ function resolveReceiptTotal(b: ParsedReceiptBreakdown): number {
 async function callVisionReceipt(
   imageDataUrl: string,
   todayISO: string,
-  categories: string[]
+  categories: string[],
+  wallets: string[]
 ): Promise<{ raw: string; provider: 'groq' | 'cloudflare' }> {
   const prompt = `Kamu adalah ahli pembaca struk belanja Indonesia (Indomaret, Alfamart, Superindo, restoran, kafe, SPBU, apotek, dan bukti transfer).
 Pisahkan setiap baris ringkasan pada struk dengan SANGAT TELITI, lalu balas HANYA dengan satu objek JSON valid tanpa markdown dan tanpa penjelasan lain:
@@ -380,6 +381,8 @@ Pisahkan setiap baris ringkasan pada struk dengan SANGAT TELITI, lalu balas HANY
   "judul": "Keterangan singkat maksimal 40 karakter (contoh: Belanja Indomaret)",
   "tanggal": "${todayISO}",
   "kategori_nama": "Pilih paling cocok dari: ${categories.join(', ') || 'Belanja, Makan & Minum, Bahan Makanan, Pengeluaran Lain-lain'}",
+  "metode_bayar": "Metode pembayaran yang tertulis di struk (contoh: Tunai, QRIS, GoPay, OVO, DANA, ShopeePay, Debit BCA, Mandiri, BRI, BNI, Kartu Kredit, atau kosong jika tidak tertulis)",
+  "dompet_nama": "Pilih nama dompet paling cocok dari daftar dompet pengguna di bawah, atau kosong jika tidak tertulis",
   "total_item": 3,
   "subtotal": 52000,
   "diskon": 5000,
@@ -393,7 +396,9 @@ Pisahkan setiap baris ringkasan pada struk dengan SANGAT TELITI, lalu balas HANY
   "catatan": "Ringkasan 2-4 barang utama yang dibeli"
 }
 
-ATURAN KRITIS MEMBEDAKAN ANGKA STRUK INDONESIA (WAJIB DIIKUTI):
+Daftar dompet pengguna: ${wallets.join(', ') || 'Tunai (tunai)'}
+
+ATURAN KRITIS MEMBEDAKAN ANGKA & METODE BAYAR STRUK INDONESIA (WAJIB DIIKUTI):
 1. "total_item" = JUMLAH BARANG / QTY (contoh baris "TOTAL ITEM 3", "ITEM : 4", "QTY 5"). JANGAN PERNAH memasukkan jumlah item ke "total_akhir".
 2. "subtotal" = total harga barang SEBELUM diskon/potongan (contoh baris "HARGA JUAL", "SUBTOTAL", "TOTAL BELANJA" sebelum diskon). Jika tidak ada baris terpisah, isi 0.
 3. "diskon" = total potongan/voucher/hemat/promo (contoh baris "DISKON", "DISC", "POTONGAN", "ANDA HEMAT", "VOUCHER", "PROMO"). Tulis sebagai angka positif (misal 5000, bukan -5000). Jika tidak ada, isi 0.
@@ -401,8 +406,14 @@ ATURAN KRITIS MEMBEDAKAN ANGKA STRUK INDONESIA (WAJIB DIIKUTI):
 5. "total_akhir" = TAGIHAN FINAL yang benar-benar harus dibayar pembeli SETELAH diskon (contoh baris "TOTAL", "GRAND TOTAL", "TOTAL BAYAR", "TOTAL HARGA", "NETT", "JUMLAH BAYAR"). BUKAN "TUNAI", BUKAN "KEMBALI", dan BUKAN "TOTAL ITEM".
 6. "tunai_atau_bayar" = nominal uang yang diserahkan pembeli atau nominal metode bayar (contoh baris "TUNAI", "CASH", "DIBAYAR", "QRIS", "DEBIT", "NON TUNAI").
 7. "kembalian" = uang kembali ke pembeli (contoh baris "KEMBALI", "KEMBALIAN", "CHANGE"). Jika bayar pas / QRIS / tidak ada kembalian, isi 0.
-8. Semua nominal WAJIB angka integer Rupiah murni tanpa titik/koma/Rp (contoh 47000, bukan "47.000").
-9. Jika tanggal di struk berformat DD/MM/YY atau DD-MM-YYYY, ubah ke YYYY-MM-DD. Jika tidak terbaca, pakai "${todayISO}".`
+8. "metode_bayar" & "dompet_nama":
+   - Jika tertulis "TUNAI", "CASH", "UANG TUNAI", atau ada "KEMBALI"/"KEMBALIAN" > 0 -> isi "metode_bayar": "Tunai" dan pilih dompet bertipe (tunai) seperti "Cash" atau "Tunai".
+   - Jika tertulis "GOPAY", "OVO", "DANA", "SHOPEEPAY", "LINKAJA", "QRIS" -> tulis sesuai struk dan pilih dompet e-wallet yang sesuai.
+   - Jika tertulis nama bank/kartu ("BCA", "MANDIRI", "BRI", "BNI", "BSI", "JAGO", "SEABANK", "BLU", "DEBIT ...", "FLAZZ", "E-MONEY") -> tulis sesuai struk dan pilih dompet bank yang cocok.
+   - Jika tertulis "KREDIT", "CREDIT CARD", "VISA", "MASTERCARD", "JCB" -> isi "metode_bayar": "Kartu Kredit" dan pilih dompet bertipe (kartu_kredit).
+   - Jangan menulis teks "(tunai)"/"(bank)"/"(ewallet)" di field "dompet_nama", cukup nama dompetnya saja.
+9. Semua nominal WAJIB angka integer Rupiah murni tanpa titik/koma/Rp (contoh 47000, bukan "47.000").
+10. Jika tanggal di struk berformat DD/MM/YY atau DD-MM-YYYY, ubah ke YYYY-MM-DD. Jika tidak terbaca, pakai "${todayISO}".`
 
   const errors: string[] = []
   const groqKey = Deno.env.get('GROQ_API_KEY')
@@ -606,9 +617,12 @@ Deno.serve(async (req) => {
       const categories = Array.isArray(body.categories)
         ? body.categories.slice(0, MAX_CATEGORIES).map((c) => sanitizeLabel(c, 50)).filter(Boolean)
         : []
+      const wallets = Array.isArray(body.wallets)
+        ? body.wallets.slice(0, MAX_WALLETS).map((w) => sanitizeLabel(w, 60)).filter(Boolean)
+        : []
 
       try {
-        const { raw, provider } = await callVisionReceipt(imageDataUrl, todayISO, categories)
+        const { raw, provider } = await callVisionReceipt(imageDataUrl, todayISO, categories, wallets)
         const parsed = safeParseJson(raw)
         const itemsArr = Array.isArray(parsed.items) ? parsed.items : []
         const itemsSum = itemsArr.reduce(
@@ -629,6 +643,11 @@ Deno.serve(async (req) => {
           items_sum: itemsSum,
         }
         const finalNominal = resolveReceiptTotal(breakdown)
+        let metodeBayar = sanitizeLabel(parsed.metode_bayar, 40)
+        if (!metodeBayar && breakdown.kembalian > 0) {
+          metodeBayar = 'Tunai'
+        }
+        const dompetNama = sanitizeLabel(parsed.dompet_nama, 50).replace(/\s*\((tunai|bank|ewallet|kartu_kredit)\)\s*$/i, '').trim()
         const merchantTitle =
           sanitizeLabel(parsed.judul, 60) ||
           (sanitizeLabel(parsed.nama_toko, 45)
@@ -649,6 +668,8 @@ Deno.serve(async (req) => {
           nominal: finalNominal,
           tanggal: parseVisionDate(parsed.tanggal, todayISO),
           kategori_nama: sanitizeLabel(parsed.kategori_nama, 50) || 'Pengeluaran Lain-lain',
+          metode_bayar: metodeBayar,
+          dompet_nama: dompetNama,
           catatan: noteText,
           item_count: breakdown.total_item,
           breakdown: {
