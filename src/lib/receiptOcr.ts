@@ -6,6 +6,7 @@ export interface ReceiptScanResult {
   catatan: string
   item_count?: number
   provider: 'vision' | 'manual_fallback'
+  errorDetail?: string
 }
 
 /**

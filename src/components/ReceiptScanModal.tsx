@@ -90,13 +90,19 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ open, onClos
 
       if (parsed.provider === 'manual_fallback') {
         setScanNotice(
-          'Foto struk sudah dimuat. Periksa dan lengkapi nominal serta keterangannya sebelum disimpan.'
+          parsed.errorDetail
+            ? `Belum bisa membaca struk otomatis (${parsed.errorDetail}). Lengkapi nominal secara manual di bawah.`
+            : 'Foto struk sudah dimuat. Periksa dan lengkapi nominal serta keterangannya sebelum disimpan.'
+        )
+      } else if (parsed.nominal <= 0) {
+        setScanNotice(
+          'Foto struk terbaca, tetapi angka total belum jelas. Mohon cek dan isi nominalnya di bawah.'
         )
       } else {
         setScanNotice(
           parsed.item_count && parsed.item_count > 0
             ? `Terbaca ${parsed.item_count} item dari struk. Cek kembali sebelum disimpan.`
-            : 'Detail struk sudah dibaca. Cek kembali sebelum disimpan.'
+            : 'Detail struk sudah dibaca otomatis. Cek kembali sebelum disimpan.'
         )
       }
     } catch (err) {

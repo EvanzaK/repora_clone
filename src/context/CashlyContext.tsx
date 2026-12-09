@@ -1787,22 +1787,23 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const scanReceiptPhoto = async (dataUrl: string): Promise<ReceiptScanResult> => {
-    const fallback: ReceiptScanResult = {
+    const fallback = (errorDetail?: string): ReceiptScanResult => ({
       judul: 'Belanja Struk',
       nominal: 0,
       tanggal: getTodayISO(),
       kategori_nama: 'Belanja',
       catatan: '',
       provider: 'manual_fallback',
-    }
+      errorDetail,
+    })
     if (mode !== 'supabase' || !supabase) {
       await new Promise((r) => setTimeout(r, 420))
-      return fallback
+      return fallback('Mode lokal belum terhubung ke layanan Vision AI')
     }
     try {
       const { data: sessionData } = await supabase.auth.getSession()
       const accessToken = sessionData.session?.access_token
-      if (!accessToken) return fallback
+      if (!accessToken) return fallback('Sesi login belum aktif')
 
       const { data, error } = await supabase.functions.invoke('ai-assistant', {
         headers: {
@@ -1815,19 +1816,43 @@ export const CashlyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         },
       })
 
-      if (error || !data || !data.receipt) return fallback
-      const r = data.receipt
+      if (error || !data) {
+        let detail = error?.message || 'Layanan pembaca struk belum merespons'
+        try {
+          const ctxRes = (error as any)?.context
+          if (ctxRes && typeof ctxRes.json === 'function') {
+            const errBody = await ctxRes.json()
+            if (errBody?.message || errBody?.error) {
+              detail = String(errBody.message || errBody.error)
+            }
+          }
+        } catch {
+          // ignore
+        }
+        return fallback(detail)
+      }
+
+      const r = data.receipt ?? data
+      if (!r || (typeof r.nominal === 'undefined' && !r.judul)) {
+        return fallback('Format respons OCR tidak dikenali')
+      }
+
+      const parsedNominal =
+        typeof r.nominal === 'string'
+          ? normalizeNominal(Number(r.nominal.replace(/[.,]\d{2}$/, '').replace(/\D/g, '')))
+          : normalizeNominal(r.nominal)
+
       return {
         judul: String(r.judul || 'Belanja Struk').slice(0, 60),
-        nominal: normalizeNominal(r.nominal),
+        nominal: parsedNominal,
         tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(r.tanggal || '')) ? String(r.tanggal) : getTodayISO(),
         kategori_nama: String(r.kategori_nama || 'Belanja'),
         catatan: String(r.catatan || '').slice(0, 140),
         item_count: typeof r.item_count === 'number' ? r.item_count : undefined,
         provider: 'vision',
       }
-    } catch {
-      return fallback
+    } catch (err) {
+      return fallback(err instanceof Error ? err.message : 'Gagal menghubungi layanan OCR')
     }
   }
 

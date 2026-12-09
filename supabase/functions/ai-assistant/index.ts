@@ -256,12 +256,25 @@ async function callCloudflare(systemPrompt: string, userMessage: string): Promis
   return typeof text === 'string' ? text : JSON.stringify(text)
 }
 
+function parseVisionNominal(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.max(0, Math.round(value))
+  }
+  if (typeof value !== 'string') return 0
+  let s = value.trim().replace(/^rp\.?\s*/i, '')
+  s = s.replace(/[.,]\d{2}$/, '')
+  const digits = s.replace(/\D/g, '')
+  if (!digits) return 0
+  const n = Number(digits)
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0
+}
+
 async function callVisionReceipt(
   imageDataUrl: string,
   todayISO: string,
   categories: string[]
 ): Promise<{ raw: string; provider: 'groq' | 'cloudflare' }> {
-  const prompt = `Baca foto struk belanja atau bukti transfer ini. Balas HANYA JSON valid tanpa markdown:
+  const prompt = `Kamu adalah pembaca struk belanja Indonesia. Baca gambar struk belanja atau bukti transfer ini dengan teliti, lalu balas HANYA dengan satu objek JSON valid tanpa teks tambahan dan tanpa markdown:
 {
   "judul": "Nama toko atau keterangan singkat (mis. Belanja Indomaret)",
   "nominal": 87500,
@@ -270,79 +283,119 @@ async function callVisionReceipt(
   "catatan": "Ringkasan 2-4 item utama bila terbaca",
   "item_count": 3
 }
-Aturan: "nominal" harus berupa angka integer total pembayaran akhir (GRAND TOTAL / TOTAL BAYAR dalam Rupiah tanpa titik/koma). Jika tanggal tidak terbaca, gunakan "${todayISO}".`
+Aturan penting:
+- "nominal" WAJIB berupa angka integer total pembayaran akhir (GRAND TOTAL / TOTAL / TOTAL BAYAR / TUNAI / QRIS dalam Rupiah, tanpa titik/koma, contoh 87500 bukan 87.500).
+- Jika ada beberapa angka, ambil total akhir yang dibayar pembeli (bukan kembalian dan bukan subtotal sebelum diskon).
+- Jika tanggal tidak terbaca, gunakan "${todayISO}".`
 
+  const errors: string[] = []
   const groqKey = Deno.env.get('GROQ_API_KEY')
   if (groqKey) {
-    try {
-      const model = Deno.env.get('GROQ_VISION_MODEL') || 'meta-llama/llama-4-scout-17b-16e-instruct'
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${groqKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.1,
-          response_format: { type: 'json_object' },
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: prompt },
-                { type: 'image_url', image_url: { url: imageDataUrl } },
-              ],
-            },
-          ],
-        }),
-      })
-      if (res.ok) {
-        const data = await res.json()
-        return { raw: data.choices?.[0]?.message?.content ?? '{}', provider: 'groq' }
-      }
-    } catch (e) {
-      console.warn('Groq vision fallback:', e)
-    }
-  }
-
-  const accountId = Deno.env.get('CF_ACCOUNT_ID')
-  const apiToken = Deno.env.get('CF_API_TOKEN')
-  if (!accountId || !apiToken) {
-    throw new Error('Vision AI belum dikonfigurasi')
-  }
-
-  const cfVisionModel = Deno.env.get('CF_VISION_MODEL') || '@cf/meta/llama-3.2-11b-vision-instruct'
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${cfVisionModel}`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: prompt },
-              { type: 'image_url', image_url: { url: imageDataUrl } },
-            ],
+    const groqCandidates = Array.from(
+      new Set([
+        Deno.env.get('GROQ_VISION_MODEL') || 'meta-llama/llama-4-scout-17b-16e-instruct',
+        'meta-llama/llama-4-maverick-17b-128e-instruct',
+      ])
+    )
+    for (const model of groqCandidates) {
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            'Content-Type': 'application/json',
           },
-        ],
-        max_tokens: 512,
-      }),
+          body: JSON.stringify({
+            model,
+            temperature: 0.1,
+            max_tokens: 512,
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: prompt },
+                  { type: 'image_url', image_url: { url: imageDataUrl } },
+                ],
+              },
+            ],
+          }),
+        })
+        if (res.ok) {
+          const data = await res.json()
+          const content = data.choices?.[0]?.message?.content ?? ''
+          if (content) return { raw: content, provider: 'groq' }
+        } else {
+          const errTxt = (await res.text()).slice(0, 180)
+          console.warn(`Groq vision (${model}) HTTP ${res.status}:`, errTxt)
+          errors.push(`Groq ${res.status}`)
+        }
+      } catch (e) {
+        console.warn(`Groq vision (${model}) error:`, e)
+        errors.push('Groq error')
+      }
     }
+  }
+
+  const accountId = Deno.env.get('CF_ACCOUNT_ID') || Deno.env.get('CLOUDFLARE_ACCOUNT_ID')
+  const apiToken = Deno.env.get('CF_API_TOKEN') || Deno.env.get('CLOUDFLARE_API_TOKEN')
+  if (!accountId || !apiToken) {
+    throw new Error(errors.length > 0 ? errors.join(', ') : 'Vision AI belum dikonfigurasi')
+  }
+
+  const cfCandidates = Array.from(
+    new Set([
+      Deno.env.get('CF_VISION_MODEL') || '@cf/meta/llama-4-scout-17b-16e-instruct',
+      '@cf/google/gemma-3-12b-it',
+      '@cf/meta/llama-3.2-11b-vision-instruct',
+    ])
   )
 
-  if (!res.ok) {
-    throw new Error(`Cloudflare Vision HTTP ${res.status}`)
+  for (const cfVisionModel of cfCandidates) {
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${cfVisionModel}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: prompt },
+                  { type: 'image_url', image_url: { url: imageDataUrl } },
+                ],
+              },
+            ],
+            max_tokens: 512,
+          }),
+        }
+      )
+
+      if (res.ok) {
+        const data = await res.json()
+        const text = data.result?.response ?? data.result?.choices?.[0]?.message?.content
+        if (text) {
+          return {
+            raw: typeof text === 'string' ? text : JSON.stringify(text),
+            provider: 'cloudflare',
+          }
+        }
+      } else {
+        const errTxt = (await res.text()).slice(0, 180)
+        console.warn(`Cloudflare vision (${cfVisionModel}) HTTP ${res.status}:`, errTxt)
+        errors.push(`CF ${res.status}`)
+      }
+    } catch (e) {
+      console.warn(`Cloudflare vision (${cfVisionModel}) error:`, e)
+      errors.push('CF error')
+    }
   }
 
-  const data = await res.json()
-  const text = data.result?.response
-  return { raw: typeof text === 'string' ? text : JSON.stringify(text), provider: 'cloudflare' }
+  throw new Error(errors.length > 0 ? errors.join(', ') : 'Cloudflare Vision gagal merespons')
 }
 
 function safeParseJson(raw: string) {
@@ -438,12 +491,12 @@ Deno.serve(async (req) => {
         ? body.categories.slice(0, MAX_CATEGORIES).map((c) => sanitizeLabel(c, 50)).filter(Boolean)
         : []
 
-      const { raw, provider } = await callVisionReceipt(imageDataUrl, todayISO, categories)
-      const parsed = safeParseJson(raw)
-      return new Response(
-        JSON.stringify({
+      try {
+        const { raw, provider } = await callVisionReceipt(imageDataUrl, todayISO, categories)
+        const parsed = safeParseJson(raw)
+        const receipt = {
           judul: sanitizeLabel(parsed.judul, 60) || 'Belanja Struk',
-          nominal: Math.max(0, Math.round(Number(parsed.nominal) || 0)),
+          nominal: parseVisionNominal(parsed.nominal),
           tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.tanggal || ''))
             ? String(parsed.tanggal)
             : todayISO,
@@ -451,9 +504,19 @@ Deno.serve(async (req) => {
           catatan: sanitizeLabel(parsed.catatan, 160),
           item_count: Math.max(0, Math.round(Number(parsed.item_count) || 0)),
           provider,
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+        }
+        return new Response(JSON.stringify({ ...receipt, receipt }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      } catch (scanErr) {
+        const reason =
+          scanErr instanceof Error ? scanErr.message.slice(0, 120) : 'Vision AI tidak merespons'
+        console.error('scan_receipt error:', scanErr)
+        return new Response(JSON.stringify({ error: 'OCR_FAILED', message: reason }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
     }
 
     // ---- ACTION: CHAT ASSISTANT & AUTO BUDGET PLANNER ----
