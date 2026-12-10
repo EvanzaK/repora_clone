@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { registerOverlay, unregisterOverlay } from '../lib/systemBar'
@@ -12,20 +12,25 @@ interface ModalProps {
 
 export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) => {
   const [stackDepth, setStackDepth] = useState(1)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
     const depth = registerOverlay()
     setStackDepth(depth)
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       unregisterOverlay()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

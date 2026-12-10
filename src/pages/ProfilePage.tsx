@@ -148,7 +148,7 @@ export const ProfilePage: React.FC = () => {
 
   // Sheet states
   const [namaInput, setNamaInput] = useState(profile.nama)
-  const [periodeInput, setPeriodeInput] = useState(profile.awal_periode)
+  const [periodeInput, setPeriodeInput] = useState(String(profile.awal_periode))
 
   // Categories
   const [catTab, setCatTab] = useState<'keluar' | 'masuk'>('keluar')
@@ -184,7 +184,7 @@ export const ProfilePage: React.FC = () => {
 
   useEffect(() => {
     setNamaInput(profile.nama)
-    setPeriodeInput(profile.awal_periode)
+    setPeriodeInput(String(profile.awal_periode))
   }, [profile.nama, profile.awal_periode])
 
   const showToast = (type: 'ok' | 'err', text: string) => {
@@ -197,7 +197,7 @@ export const ProfilePage: React.FC = () => {
   const openSheet = (target: ActiveSheet) => {
     setSheetError('')
     if (target === 'name') setNamaInput(profile.nama)
-    if (target === 'period') setPeriodeInput(profile.awal_periode)
+    if (target === 'period') setPeriodeInput(String(profile.awal_periode))
     if (target === 'password') {
       setNewPassword('')
       setConfirmPassword('')
@@ -252,13 +252,22 @@ export const ProfilePage: React.FC = () => {
 
   const handleSavePeriod = async (e: React.FormEvent) => {
     e.preventDefault()
-    const clamped = Math.min(28, Math.max(1, Math.round(Number(periodeInput) || 1)))
+    const trimmed = periodeInput.trim()
+    if (!trimmed) {
+      setSheetError('Masukkan tanggal awal periode antara 1 sampai 28.')
+      return
+    }
+    const parsed = Number(trimmed)
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 28) {
+      setSheetError('Tanggal awal periode harus antara 1 sampai 28.')
+      return
+    }
     setSaving(true)
     setSheetError('')
     try {
-      await updateProfile({ awal_periode: clamped })
+      await updateProfile({ awal_periode: parsed })
       setSheet(null)
-      showToast('ok', `Awal periode diatur ke tanggal ${clamped}.`)
+      showToast('ok', `Awal periode diatur ke tanggal ${parsed}.`)
     } catch (err) {
       setSheetError(err instanceof Error ? err.message : 'Gagal memperbarui awal periode.')
     } finally {
@@ -1295,12 +1304,18 @@ export const ProfilePage: React.FC = () => {
             </label>
             <input
               id="sheet-period"
-              type="number"
-              min={1}
-              max={28}
-              required
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={2}
+              autoComplete="off"
+              placeholder="1 - 28"
               value={periodeInput}
-              onChange={(e) => setPeriodeInput(Number(e.target.value) || 1)}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 2)
+                setPeriodeInput(digits)
+                if (sheetError) setSheetError('')
+              }}
               className="w-full h-[44px] px-3.5 rounded-xl border border-cashly-border bg-cashly-bg font-num text-sm font-bold focus:border-primary-500 focus:bg-white"
             />
             <p className="text-[11px] text-cashly-muted mt-1.5">

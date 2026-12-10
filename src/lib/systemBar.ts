@@ -38,20 +38,34 @@ function blendHexOver(baseHex: string, overlayHex: string, alpha: number): strin
 
 function applyThemeMeta(color: string) {
   if (typeof document === 'undefined') return
-  document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove())
+  const existing = Array.from(document.querySelectorAll('meta[name="theme-color"]'))
+  if (existing.length === 1 && existing[0].getAttribute('content') === color) return
+  // Insert the replacement meta before removing old ones so iOS WebKit always
+  // observes a fresh theme-color insertion without a blank frame in between.
   const meta = document.createElement('meta')
   meta.name = 'theme-color'
   meta.content = color
   document.head.appendChild(meta)
+  existing.forEach((el) => el.remove())
+}
+
+function getEffectiveBarColor(): string {
+  if (overlayCount <= 0) return baseColor
+  let blended = blendHexOver(baseColor, '#0F172A', 0.45)
+  for (let i = 1; i < overlayCount; i++) {
+    blended = blendHexOver(blended, '#0F172A', 0.2)
+  }
+  return blended
 }
 
 function syncCurrentColor() {
   if (typeof document === 'undefined') return
-  const effectiveBarColor =
-    overlayCount > 0 ? blendHexOver(baseColor, '#0F172A', 0.45) : baseColor
+  const effectiveBarColor = getEffectiveBarColor()
   applyThemeMeta(effectiveBarColor)
-  document.documentElement.style.backgroundColor = baseColor
-  document.body.style.backgroundColor = baseColor
+  // Sync html & body background too so iOS standalone PWA Dynamic Island
+  // status bar blends seamlessly without a white top strip behind open modals.
+  document.documentElement.style.backgroundColor = effectiveBarColor
+  document.body.style.backgroundColor = effectiveBarColor
 }
 
 export function setBaseSystemBarColor(color: string) {
