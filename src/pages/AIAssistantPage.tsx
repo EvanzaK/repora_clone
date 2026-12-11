@@ -146,7 +146,7 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
   }
 
   return (
-    <div className="mt-3 space-y-2.5">
+    <div className="mt-3 space-y-2.5 min-w-0 overflow-hidden">
       {items.map((item, idx) => {
         const filteredCats = categories.filter(
           (c) => c.tipe === (item.tipe === 'masuk' ? 'masuk' : 'keluar')
@@ -302,21 +302,21 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
         </div>
       )}
 
-      <div className="pt-1 space-y-2.5">
-        <div className="flex items-center justify-between px-1 text-xs">
-          <span className="text-cashly-muted font-medium">
+      <div className="border-t border-cashly-border/70 pt-2.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
+          <span className="text-cashly-muted font-medium min-w-0 truncate">
             {items.length > 1 ? `Total ${items.length} transaksi` : 'Total catatan'}
           </span>
-          <span className="font-num font-bold text-cashly-ink">
+          <span className="font-num font-bold text-cashly-ink shrink-0">
             {formatRupiah(items.reduce((s, i) => s + i.nominal, 0))}
           </span>
         </div>
 
-        <div className="grid grid-cols-[auto_1fr] gap-2">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 w-full">
           <button
             type="button"
             onClick={() => cancelAIDraft(messageId)}
-            className="min-h-[44px] px-3.5 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-cashly-muted hover:text-cashly-expense flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+            className="min-h-[42px] px-3.5 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-cashly-muted hover:text-cashly-expense flex items-center justify-center gap-1.5 shrink-0 transition-colors"
           >
             <X className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Batal</span>
@@ -325,7 +325,7 @@ const DraftConfirmationCard: React.FC<DraftCardListProps> = ({ messageId, drafts
             type="button"
             disabled={saving}
             onClick={handleConfirm}
-            className="min-w-0 min-h-[44px] px-4 py-2 rounded-xl emerald-cta text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50"
+            className="min-w-0 w-full min-h-[42px] px-3.5 py-2 rounded-xl emerald-cta text-white text-xs font-semibold flex items-center justify-center gap-1.5 overflow-hidden transition-all disabled:opacity-50"
           >
             <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
@@ -403,17 +403,17 @@ const BudgetPlanConfirmationCard: React.FC<BudgetPlanCardProps> = ({ messageId, 
   }
 
   return (
-    <div className="mt-3 rounded-2xl bg-cashly-bg border border-cashly-border p-3 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
-            <PieChart className="w-3.5 h-3.5" aria-hidden="true" />
+    <div className="mt-3 rounded-2xl bg-cashly-bg border border-cashly-border p-3 space-y-2.5 min-w-0 overflow-hidden">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+            <PieChart className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <div className="font-heading text-xs font-semibold text-cashly-ink truncate">
+            <div className="font-heading text-xs font-semibold text-cashly-ink leading-snug truncate">
               Rencana Anggaran Bulanan
             </div>
-            <div className="text-[11px] text-cashly-muted">
+            <div className="text-[11px] text-cashly-muted truncate">
               Basis gaji {formatRupiah(draftPlan.gaji)}
             </div>
           </div>
@@ -423,25 +423,27 @@ const BudgetPlanConfirmationCard: React.FC<BudgetPlanCardProps> = ({ messageId, 
         </span>
       </div>
 
-      <div className="rounded-xl bg-white border border-[#EDF2F5] px-3 py-2 flex items-center justify-between text-[11.5px]">
-        <span className="text-cashly-muted">Estimasi jatah belanja harian</span>
-        <span className="font-num font-bold text-primary-700">{formatRupiah(dailySafe)}/hari</span>
+      <div className="rounded-xl bg-white border border-[#EDF2F5] px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
+        <span className="text-cashly-muted min-w-0 truncate">Estimasi jatah harian</span>
+        <span className="font-num font-bold text-primary-700 shrink-0">
+          {formatRupiah(dailySafe)}/hari
+        </span>
       </div>
 
-      <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+      <div className="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">
         {draftPlan.items.map((item) => (
           <div
             key={item.category_id}
-            className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#EDF2F5] px-2.5 py-1.5"
+            className="flex items-center justify-between gap-2.5 rounded-xl bg-white border border-[#EDF2F5] px-2.5 py-2"
           >
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-xs font-semibold text-cashly-ink truncate">
                 {item.kategori_nama}
               </div>
               <div className="text-[10.5px] text-cashly-muted capitalize">{item.kelompok}</div>
             </div>
-            <div className="relative w-28 shrink-0">
-              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10.5px] font-num text-cashly-muted">
+            <div className="relative w-[116px] shrink-0">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10.5px] font-num text-cashly-muted pointer-events-none">
                 Rp
               </span>
               <input
@@ -450,47 +452,53 @@ const BudgetPlanConfirmationCard: React.FC<BudgetPlanCardProps> = ({ messageId, 
                 aria-label={`Batas ${item.kategori_nama}`}
                 value={item.batas > 0 ? formatRupiahInput(item.batas) : ''}
                 onChange={(e) => updateItemBatas(item.category_id, parseRupiahInput(e.target.value))}
-                className="w-full h-8 pl-7 pr-2 rounded-lg bg-cashly-bg border border-cashly-border font-num text-xs font-bold text-right text-cashly-ink focus:bg-white focus:border-primary-700"
+                className="w-full h-8 pl-7 pr-2.5 rounded-lg bg-cashly-bg border border-cashly-border font-num text-xs font-bold text-right text-cashly-ink focus:bg-white focus:border-primary-700"
               />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="flex items-center justify-between px-1 text-xs">
-        <span className="text-cashly-muted">Total anggaran dialokasikan</span>
-        <span className="font-num font-bold text-cashly-ink">{formatRupiah(totalAllocated)}</span>
-      </div>
-
-      {saveError && (
-        <div
-          role="alert"
-          className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
-        >
-          {saveError}
-        </div>
-      )}
-
-      <div className="grid grid-cols-[auto_1fr] gap-2">
-        <button
-          type="button"
-          onClick={() => cancelAIDraft(messageId)}
-          className="min-h-[42px] px-3 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-cashly-muted hover:text-cashly-expense flex items-center justify-center gap-1"
-        >
-          <X className="w-3.5 h-3.5" aria-hidden="true" />
-          Batal
-        </button>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleApply}
-          className="min-h-[42px] px-3 rounded-xl emerald-cta text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
-        >
-          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {saving ? 'Menerapkan...' : 'Terapkan Anggaran Bulan Ini'}
+      <div className="border-t border-cashly-border/70 pt-2.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
+          <span className="text-cashly-muted font-medium min-w-0 truncate">
+            Total dialokasikan
           </span>
-        </button>
+          <span className="font-num font-bold text-cashly-ink shrink-0">
+            {formatRupiah(totalAllocated)}
+          </span>
+        </div>
+
+        {saveError && (
+          <div
+            role="alert"
+            className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-cashly-expense"
+          >
+            {saveError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 w-full">
+          <button
+            type="button"
+            onClick={() => cancelAIDraft(messageId)}
+            className="min-h-[42px] px-3.5 rounded-xl bg-white border border-cashly-border text-xs font-semibold text-cashly-muted hover:text-cashly-expense flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+          >
+            <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Batal</span>
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleApply}
+            className="min-w-0 w-full min-h-[42px] px-3 rounded-xl emerald-cta text-white text-xs font-semibold flex items-center justify-center gap-1.5 overflow-hidden transition-all disabled:opacity-50"
+          >
+            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {saving ? 'Menerapkan...' : 'Terapkan Anggaran'}
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -549,9 +557,6 @@ export const AIAssistantPage: React.FC = () => {
       <div className="flex items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <h1 className="font-heading text-[22px] font-bold text-cashly-ink truncate">Rupera AI</h1>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-semibold shrink-0">
-            Beta
-          </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -610,10 +615,18 @@ export const AIAssistantPage: React.FC = () => {
         ) : (
           aiMessages.map((msg) => {
             const isUser = msg.role === 'user'
+            const hasInteractiveCard =
+              !isUser &&
+              msg.status !== 'info' &&
+              Boolean((msg.drafts && msg.drafts.length > 0) || msg.budgetPlan)
             return (
               <div key={msg.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[90%] rounded-[20px] px-4 py-3 text-sm leading-relaxed ${
+                  className={`${
+                    hasInteractiveCard ? 'w-full max-w-full' : 'max-w-[90%]'
+                  } min-w-0 overflow-hidden rounded-[20px] ${
+                    hasInteractiveCard ? 'px-3.5 py-3' : 'px-4 py-3'
+                  } text-sm leading-relaxed ${
                     isUser
                       ? 'bg-primary-700 text-white rounded-br-md shadow-sm'
                       : 'bg-white text-cashly-ink border border-[#EDF2F5] shadow-card rounded-bl-md'
