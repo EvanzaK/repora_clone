@@ -1,14 +1,13 @@
 import React, { useState } from 'react'
-import { Calendar, Eye, EyeOff, Plus, Target, Trash2 } from 'lucide-react'
+import { Calendar, Plus, Target, Trash2 } from 'lucide-react'
 import { useCashly } from '../context/CashlyContext'
-import { formatDateReadable, formatRupiahInput, parseRupiahInput } from '../lib/format'
+import { formatDateReadable, formatRupiah, formatRupiahInput, parseRupiahInput } from '../lib/format'
 import { Goal } from '../types'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { PrivacyAmount } from '../components/PrivacyAmount'
 
 export const GoalsPage: React.FC = () => {
-  const { goals, privacyMode, togglePrivacyMode, addGoal, updateGoal, deleteGoal } = useCashly()
+  const { goals, addGoal, updateGoal, deleteGoal } = useCashly()
   const [modalOpen, setModalOpen] = useState(false)
   const [nama, setNama] = useState('')
   const [target, setTarget] = useState('')
@@ -77,22 +76,10 @@ export const GoalsPage: React.FC = () => {
     <div className="space-y-5 pb-6">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Goals</h1>
-            <button
-              type="button"
-              onClick={togglePrivacyMode}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-cashly-muted hover:text-cashly-ink hover:bg-white transition-colors"
-              aria-label={privacyMode ? 'Tampilkan nominal goal' : 'Sembunyikan nominal goal'}
-            >
-              {privacyMode ? (
-                <Eye className="w-[18px] h-[18px]" aria-hidden="true" />
-              ) : (
-                <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-          <p className="text-xs text-cashly-muted">Target tabungan dan rencana jangka panjangmu</p>
+          <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Goals</h1>
+          <p className="text-xs text-cashly-muted mt-0.5">
+            Target tabungan dan rencana jangka panjangmu
+          </p>
         </div>
         <button
           type="button"
@@ -187,16 +174,16 @@ export const GoalsPage: React.FC = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-num text-lg font-bold text-cashly-ink truncate">
-                      <PrivacyAmount amount={g.terkumpul} hidden={privacyMode} size="lg" />
+                      {formatRupiah(g.terkumpul)}
                     </div>
                     <div className="font-num text-xs text-cashly-muted flex items-center gap-1">
                       <span>dari</span>
-                      <PrivacyAmount amount={g.target} hidden={privacyMode} size="sm" />
+                      <span>{formatRupiah(g.target)}</span>
                     </div>
                     {remaining > 0 && (
                       <div className="text-xs text-primary-700 font-medium mt-1.5 flex items-center gap-1 flex-wrap">
                         <span>Perlu sisihkan</span>
-                        <PrivacyAmount amount={monthlyRec} hidden={privacyMode} size="sm" />
+                        <span className="font-num font-semibold">{formatRupiah(monthlyRec)}</span>
                         <span>/bulan</span>
                       </div>
                     )}

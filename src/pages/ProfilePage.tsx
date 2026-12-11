@@ -902,7 +902,7 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="min-h-[52px] px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div className="min-h-[56px] px-3.5 py-2.5 flex items-center justify-between gap-3">
             <span className="flex items-center gap-3 min-w-0">
               <span
                 className="w-8 h-8 rounded-[9px] bg-primary-50 text-primary-500 flex items-center justify-center shrink-0"
@@ -910,13 +910,20 @@ export const ProfilePage: React.FC = () => {
               >
                 <Lock className="w-4 h-4" />
               </span>
-              <span className="text-sm font-semibold text-primary-900 truncate">Mode Privasi</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-primary-900 truncate">
+                  Mode Privasi
+                </span>
+                <span className="block text-[11px] text-cashly-muted truncate">
+                  Sembunyikan nominal di Beranda, Dompet, dan Aset
+                </span>
+              </span>
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={privacyMode}
-              aria-label="Mode Privasi sembunyikan saldo utama"
+              aria-label="Mode Privasi sembunyikan saldo di Beranda, Dompet, dan Aset"
               onClick={togglePrivacyMode}
               className={`w-12 h-7 rounded-full p-0.5 flex items-center shrink-0 transition-colors ${
                 privacyMode ? 'bg-primary-500' : 'bg-[#CBD5E1]'
