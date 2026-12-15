@@ -594,8 +594,13 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="space-y-4 pb-8">
-      {/* Page Title */}
-      <h1 className="font-heading text-[22px] font-bold text-cashly-ink">Profil</h1>
+      {/* Page Title over Deep Emerald Cloud-Cleft top band (Exact FigCraft 14) */}
+      <div>
+        <h1 className="font-heading text-[22px] font-bold text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.2)]">
+          Profil
+        </h1>
+        <p className="text-xs text-white/80 mt-0.5">Pengaturan akun dan preferensi keuangan</p>
+      </div>
 
       {/* Compact Toast Feedback */}
       {feedbackBanner && (
@@ -611,14 +616,14 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Cashly v2 Clean Profile Identity Card */}
-      <section className="cashly-card p-4 flex items-center justify-between gap-3">
+      {/* Rupera v3 Glass Profile Identity Card */}
+      <section className="v3-glass-card p-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#023938] to-[#08574A] text-white flex items-center justify-center font-heading font-bold text-base shrink-0">
+          <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-[#0E8F6E] via-[#056350] to-[#023930] border border-white/50 shadow-[0_6px_14px_rgba(5,99,80,0.25)] text-white flex items-center justify-center font-heading font-bold text-base shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
-            <div className="font-heading font-semibold text-base text-cashly-ink leading-tight truncate">
+            <div className="font-heading font-bold text-base text-cashly-ink leading-tight truncate">
               {profile.nama}
             </div>
             <div className="text-xs text-cashly-muted truncate mt-0.5">{profile.email}</div>
@@ -627,7 +632,7 @@ export const ProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => openSheet('name')}
-          className="h-9 px-3.5 rounded-full bg-primary-100 hover:bg-primary-200/70 text-xs font-semibold text-primary-700 shrink-0 transition-colors"
+          className="h-9 px-4 rounded-full bg-[#E6F7F1] hover:bg-[#D5F3E8] border border-[#CBECE1] text-xs font-semibold text-[#045243] shrink-0 transition-colors"
         >
           Ubah
         </button>
@@ -635,7 +640,7 @@ export const ProfilePage: React.FC = () => {
 
       {/* GROUP 1: KEUANGAN */}
       <section className="space-y-1.5">
-        <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-cashly-muted">
+        <h2 className="px-1 text-[11px] font-bold tracking-wider uppercase text-[#065244]">
           Keuangan
         </h2>
         <div className="cashly-card divide-y divide-[#EDF2F5] overflow-hidden">
